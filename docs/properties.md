@@ -4,6 +4,8 @@ Properties go inside parentheses after the element name. For example, `div(width
 
 Properties mostly match standard CSS properties.
 
+<!-- The tables below are src/property_docs.py's GROUPS, which user.ui_elements_props reads: change a row in both. tests/test_types.py checks they match. -->
+
 - [Properties](#properties)
   - [Layout Properties](#layout-properties)
   - [Sizing Properties](#sizing-properties)

@@ -37,3 +37,22 @@ class TypesTests:
            actual=[f"{ns}.{name}" for ns, name in re.findall(r"Type: (\w+)\.(\w+)", source)
                    if ns != "ui_elements" or name not in types])
         done()
+
+    def test_props_match_docs(self, done):
+        """docs/properties.md's tables are property_docs', and props() takes the validator's word on what an element takes"""
+        from ..src import property_docs as pd
+        docs = (Path(__file__).parent.parent / "docs" / "properties.md").read_text(encoding="utf-8")
+        it("docs tables made from GROUPS", expect=pd.markdown(),
+           actual="## " + docs.partition("\n## ")[2])
+        div = pd.props("div")
+        it("div takes what the validator lets it", expect=set(VALID_ELEMENT_PROP_TYPES["div"]),
+           actual=set(div))
+        it("gap is Layout's", expect="Layout", actual=div["gap"]["group"])
+        it("a set's prop names it", expect="ui_elements.flex_direction",
+           actual=div["flex_direction"].get("set"))
+        it("a color is said", expect=True, actual=div["background_color"].get("color"))
+        it("an element's own group wins", expect="Screen-Specific",
+           actual=pd.props("screen")["screen"]["group"])
+        it("svg shapes by their element names", expect=True, actual=bool(pd.props("rect")))
+        it("an unknown element", expect={}, actual=pd.props("nope"))
+        done()

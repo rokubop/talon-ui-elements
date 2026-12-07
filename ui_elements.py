@@ -7,6 +7,7 @@ from .src.elements import ui_elements, ui_elements_svg, use_effect_without_tree
 from .src.entry import render_ui, render_image
 from .src.errors import show_error_if_not_compatible
 from .src.hints import show_scale_notification
+from .src.property_docs import props as element_props
 from .src.syntax import register_theme, register_language
 from .src.value_types import REGISTER_KIND, types as value_types
 from .tests.test_runner_ui import runner_ui
@@ -350,6 +351,27 @@ class Actions:
         it takes beyond its list (`45deg`, `700`).
         """
         return value_types()
+
+    def ui_elements_props(element: str) -> dict:
+        """
+        Every property an element takes, as docs/properties.md has it:
+        its groups in order, then any the docs don't cover yet, with an
+        empty group. `element` is a name ui_elements takes
+        (Type: ui_elements.element); {} for one it doesn't.
+
+        ```py
+        actions.user.ui_elements_props("div")
+        # {"gap": {"group": "Layout", "type": "Union[int, float]",
+        #          "default": "None", "desc": "Gap between children. ..."},
+        #  "flex_direction": {..., "set": "ui_elements.flex_direction"},
+        #  "background_color": {..., "color": True},
+        #  ...}
+        ```
+        type is the annotation the validator checks. default and desc are
+        the docs' cells, markdown. set names the ui_elements_types() set
+        of values it takes. color is there for a property read as a color.
+        """
+        return element_props(element)
 
     def ui_elements_storybook_toggle():
         """Toggle the storybook UI"""
