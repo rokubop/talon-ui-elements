@@ -50,6 +50,7 @@
       "user.ui_elements_hint_action",
       "user.ui_elements_is_active",
       "user.ui_elements_key_action",
+      "user.ui_elements_props",
       "user.ui_elements_register",
       "user.ui_elements_register_effect",
       "user.ui_elements_render_image",
@@ -76,7 +77,7 @@
   "depends": {},
   "validateDependencies": true,
   "_generator": "talon-pack",
-  "_generatorVersion": "3.3.1",
+  "_generatorVersion": "3.3.2",
   "_generatorRequiresVersionAction": true,
   "_generatorStrictNamespace": true,
   "_generatorFrozenFields": []
