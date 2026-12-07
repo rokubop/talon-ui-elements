@@ -17,6 +17,7 @@ Properties mostly match standard CSS properties.
   - [Text \& Font Properties](#text--font-properties)
   - [Interaction Properties](#interaction-properties)
   - [Focus \& Highlight Properties](#focus--highlight-properties)
+  - [Transition Properties](#transition-properties)
   - [Identification Properties](#identification-properties)
   - [Window-Specific Properties](#window-specific-properties)
   - [Textarea-Specific Properties](#textarea-specific-properties)
@@ -24,12 +25,17 @@ Properties mostly match standard CSS properties.
   - [Select-Specific Properties](#select-specific-properties)
   - [Checkbox-Specific Properties](#checkbox-specific-properties)
   - [Switch-Specific Properties](#switch-specific-properties)
+  - [Button-Specific Properties](#button-specific-properties)
+  - [Form-Specific Properties](#form-specific-properties)
+  - [Modal-Specific Properties](#modal-specific-properties)
+  - [Code-Specific Properties](#code-specific-properties)
   - [Link-Specific Properties](#link-specific-properties)
   - [Table-Specific Properties](#table-specific-properties)
   - [Icon-Specific Properties](#icon-specific-properties)
   - [Cursor-Specific Properties](#cursor-specific-properties)
   - [Screen-Specific Properties](#screen-specific-properties)
   - [SVG-Specific Properties](#svg-specific-properties)
+  - [SVG Shape-Specific Properties](#svg-shape-specific-properties)
 
 ## Layout Properties
 
@@ -39,6 +45,8 @@ Properties mostly match standard CSS properties.
 | align_self | "center", "flex_start", "flex_end", "stretch" | None | Align self in the cross axis. On an absolute or fixed node with no `top`/`bottom`: where it sits vertically in its parent |
 | flex | int | None | `1` to stretch fully. |
 | flex_direction | "row", "column" | "column" | "row" to align items horizontally, "column" to align items vertically. Note that the default is "column", which is different than HTML/CSS which defaults to "row". |
+| flex_shrink | int | None | `0` keeps its size along its parent's main axis when space runs short, instead of shrinking to fit |
+| flex_wrap | bool \| "wrap" | False | `True` or `"wrap"` puts children on a new line when they don't fit. Wraps at the node's `width` in a row, its `height` in a column, so it needs one. Children keep their own sizes |
 | gap | int | None | Gap between children. Always applicable since every element is flex |
 | justify_content | "center", "flex_start", "flex_end", "space_between", "space_evenly" | "flex_start" | Justify content in the main axis |
 | justify_self | "center", "flex_start", "flex_end" | None | On an absolute or fixed node with no `left`/`right`: where it sits horizontally in its parent. Ignored in flex layout, like CSS |
@@ -75,12 +83,21 @@ Properties mostly match standard CSS properties.
 
 | Property | Type | Default | Description |
 | -- | -- | -- | -- |
+| border | int | 0 | Uniform border width. `border_width` wins when both are set |
 | border_color | str | "#555555" | Border color. Use 6-char hex ("#FFFFFF") or 8-char with opacity ("#FFFFFFFF" for fully visible, "#FFFFFF00" for invisible) |
 | border_bottom | int | 0 | Bottom border width |
+| border_bottom_color | str | None | Bottom border color. Falls back to `border_color` |
+| border_bottom_left_radius | Union[int, float] | 0 | Bottom left corner radius. Wins over `border_radius` for that corner |
+| border_bottom_right_radius | Union[int, float] | 0 | Bottom right corner radius. Wins over `border_radius` for that corner |
 | border_left | int | 0 | Left border width |
+| border_left_color | str | None | Left border color. Falls back to `border_color` |
 | border_radius | Union[int, float, tuple] | 0 | For rounded corners. Can be a single int for uniform radius, or a tuple of 4 values `(top_left, top_right, bottom_right, bottom_left)` for per-corner radii. Example: `border_radius=20` or `border_radius=(30, 10, 30, 10)` |
 | border_right | int | 0 | Right border width |
+| border_right_color | str | None | Right border color. Falls back to `border_color` |
 | border_top | int | 0 | Top border width |
+| border_top_color | str | None | Top border color. Falls back to `border_color` |
+| border_top_left_radius | Union[int, float] | 0 | Top left corner radius. Wins over `border_radius` for that corner |
+| border_top_right_radius | Union[int, float] | 0 | Top right corner radius. Wins over `border_radius` for that corner |
 | border_width | int | None | Uniform border width value (shorthand) |
 
 ## Color & Visual Properties
@@ -114,6 +131,8 @@ Properties mostly match standard CSS properties.
 | overflow_x | "visible", "hidden", "scroll", "auto" | "visible" | Behavior of content that exceeds bounds in x direction |
 | overflow_y | "visible", "hidden", "scroll", "auto" | "visible" | Behavior of content that exceeds bounds in y direction |
 | scroll_bar | "overlay", "visible" | "overlay" | Scrollbar display mode. `"overlay"` floats over content and auto-hides after idle. `"visible"` always shows and reserves layout space. |
+| scroll_buttons | bool | True | Buttons at a scrolling node's edges while there's more to scroll that way. `False` hides them |
+| scroll_buttons_style | dict | None | Scroll buttons' look. Keys: `size`, `background_color`, `hover_background_color`, `border_color`, `icon_color` |
 
 ## Text & Font Properties
 
@@ -161,6 +180,15 @@ Properties mostly match standard CSS properties.
 | highlight_color | str | `{color}33` | Highlight color (on hover/interaction). Cascades to children. Defaults to text color with 20% opacity |
 | highlight_style | dict | None | Style overrides when highlighted, instead of the `highlight_color` overlay. Valid keys: `background_color`, `border_color`, `color`, `fill`, `stroke`. Animates smoothly when `transition` is also set. Auto-generated for interactive nodes with `transition` + color properties |
 | hint_offset | tuple | None | Custom (x, y) offset for voice hint position relative to the element's padding rect. Overrides the default hint placement |
+| hint_style | dict | None | The voice hint's look on this element. Keys: `font_size`, `color`, `background_color`, `border_color` |
+
+## Transition Properties
+
+| Property | Type | Default | Description |
+| -- | -- | -- | -- |
+| mount_style | dict | None | Starting values when the element first appears. Animates FROM these values TO the current property values. Needs `transition` |
+| transition | dict | None | Animates changes to the properties it names: `{"width": 400, "opacity": (300, "linear"), "all": 300}`, in milliseconds, with an easing or `ease_out`. See [Transitions](concepts/transitions.md) |
+| unmount_style | dict | None | Target values when the element is removed. Animates FROM current values TO these values before removal. Needs `transition` |
 
 ## Identification Properties
 
@@ -219,6 +247,7 @@ Properties mostly match standard CSS properties.
 | row_key | str | None | Unique key field in row dicts for tracking selection (falls back to index) |
 | searchable | bool | True | Show search input above the table |
 | search_placeholder | str | "Search..." | Placeholder text for search input |
+| sort_fn | callable | None | Sorts the rows itself: called with `(rows, sort_key, sort_direction)`, returns them sorted. In place of the columns' own sorting |
 | sort_key | str | None | Initial sort column key |
 | sort_direction | str | "asc" | Initial sort direction ("asc" or "desc") |
 | body_height | int \| str | None | Fixed height for the scrollable body |
@@ -246,6 +275,11 @@ Properties mostly match standard CSS properties.
 | -- | -- | -- | -- |
 | checked | bool | False | Whether checkbox is checked |
 | on_change | callable | None | Callback when checked state changes |
+| size | Union[int, float] | 20 | Check mark size |
+| stroke_linecap | "butt", "round", "square" | "round" | Check mark's line cap |
+| stroke_linejoin | "miter", "round", "bevel" | "round" | Check mark's line join |
+| stroke_width | Union[int, float] | 3 | Check mark's line width |
+| view_box | str | "0 0 24 24" | Check mark's view box |
 
 ## Switch-Specific Properties
 
@@ -255,6 +289,44 @@ Properties mostly match standard CSS properties.
 | checked | bool | False | Whether switch is on |
 | on_change | callable | None | Callback when switch state changes. Receives `SwitchEvent(checked, id)` |
 | size | int | 14 | Scale factor for switch dimensions |
+| thumb_color | str | "FFFFFF" | Thumb color |
+| track_color | str | "444444" | Track color while off. `color` is its color while on |
+
+## Button-Specific Properties
+
+| Property | Type | Default | Description |
+| -- | -- | -- | -- |
+| text | str | None | Its label, as the first argument gives it |
+| type | "button", "submit" | "button" | `"submit"` makes a click submit the `form` it's in |
+
+## Form-Specific Properties
+
+| Property | Type | Default | Description |
+| -- | -- | -- | -- |
+| on_submit | callable | None | Called with a `SubmitEvent` of its inputs' values on Enter in an `input_text`, Ctrl+Enter in a `textarea`, or a click on a `button(type="submit")`. Takes 0 or 1 argument |
+
+## Modal-Specific Properties
+
+| Property | Type | Default | Description |
+| -- | -- | -- | -- |
+| backdrop | bool | True | Whether to dim what's behind it |
+| backdrop_click_close | bool | True | Whether a backdrop click calls `on_close` |
+| backdrop_color | str | "00000080" | Backdrop color |
+| on_close | callable | None | Called on Esc or a backdrop click, and by the title bar's close button |
+| open | bool | False | Shows the modal while `True` |
+| show_title_bar | bool | True | Whether to show the title bar |
+| title | str | None | Title bar text |
+
+## Code-Specific Properties
+
+| Property | Type | Default | Description |
+| -- | -- | -- | -- |
+| copyable | bool | True | Adds a copy button |
+| diff | bool | False | Reads the text as a diff: `+` lines added, `-` removed, `@@` hunks. Not highlighted |
+| language | str | "python" | Highlighting language. Built in: `python`, `talon`. More with `ui_elements_register("code_language", ...)` |
+| line_number_start | int | 1 | The first line's number |
+| line_numbers | bool | False | Adds a line number gutter |
+| theme | Union[str, dict] | None | Color theme: `monokai` (default), `vscode_dark`, `dracula`, `one_dark`, `github_light`, one registered with `ui_elements_register("code_theme", ...)`, or a dict |
 
 ## Link-Specific Properties
 
@@ -305,3 +377,21 @@ Properties mostly match standard CSS properties.
 | stroke_linejoin | "miter", "round", "bevel" | "round" | Stroke line join |
 | stroke_width | Union[int, float] | 2 | Stroke width |
 | view_box | str | "0 0 24 24" | View box |
+
+## SVG Shape-Specific Properties
+
+| Property | Type | Default | Description |
+| -- | -- | -- | -- |
+| cx | Union[int, float] | 0 | `circle`'s center x |
+| cy | Union[int, float] | 0 | `circle`'s center y |
+| d | str | "" | `path`'s path data, as SVG's `d` |
+| points | str | "" | `polyline` and `polygon`: x y pairs, e.g. `"2 2 12 12 22 2"` |
+| r | Union[int, float] | 0 | `circle`'s radius |
+| rx | Union[int, float] | 0 | `rect`'s corner radius in x |
+| ry | Union[int, float] | 0 | `rect`'s corner radius in y |
+| x | Union[int, float] | 0 | `rect`'s left edge |
+| x1 | Union[int, float] | 0 | `line`'s start x |
+| x2 | Union[int, float] | 0 | `line`'s end x |
+| y | Union[int, float] | 0 | `rect`'s top edge |
+| y1 | Union[int, float] | 0 | `line`'s start y |
+| y2 | Union[int, float] | 0 | `line`'s end y |

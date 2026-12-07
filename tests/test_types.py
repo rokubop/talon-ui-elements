@@ -53,6 +53,25 @@ class TypesTests:
         it("a color is said", expect=True, actual=div["background_color"].get("color"))
         it("an element's own group wins", expect="Screen-Specific",
            actual=pd.props("screen")["screen"]["group"])
-        it("svg shapes by their element names", expect=True, actual=bool(pd.props("rect")))
+        it("svg shapes by their element names", expect="SVG Shape-Specific",
+           actual=pd.props("rect")["x"]["group"])
         it("an unknown element", expect={}, actual=pd.props("nope"))
+        it("key on every element", expect=True,
+           actual=all("key" in pd.props(e) for e in ("div", "text", "screen", "window")))
+        it("not what an element positions itself by", expect=False,
+           actual="anchor" in pd.props("window"))
+        it("window takes drag_title_bar_only", expect=True,
+           actual="drag_title_bar_only" in VALID_ELEMENT_PROP_TYPES["window"])
+        # Undocumented on purpose: taken but read by nothing (cursor, text's
+        # text, switch's SVG ones), set by ui_elements itself (element_type),
+        # or only tinting the highlight (checkbox's fill and stroke)
+        unread = {"cursor", "element_type", ("text", "text"), ("switch", "fill"),
+                  ("switch", "stroke"), ("switch", "stroke_linecap"),
+                  ("switch", "stroke_linejoin"), ("switch", "view_box"),
+                  ("checkbox", "fill"), ("checkbox", "stroke")}
+        names = {"svg_" + s: s for s in ("path", "rect", "circle", "line", "polyline", "polygon")}
+        it("every property documented", expect=[], actual=sorted(
+            f"{e}.{p}" for e in VALID_ELEMENT_PROP_TYPES
+            for p, entry in pd.props(names.get(e, e)).items()
+            if not entry["group"] and p not in unread and (e, p) not in unread))
         done()

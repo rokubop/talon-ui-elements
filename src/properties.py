@@ -74,6 +74,9 @@ SELF_ALIGN_VALUES = tuple(JUSTIFY_SELF)
 # Expanded once, when the element is made
 CONSTRUCTOR_ONLY = {"anchor"}
 
+# What `key` takes, on any element
+KEY_TYPES = (str, int)
+
 # These elements place themselves
 UNSUPPORTED_PROPS = {
     "window": {"anchor", "translate", "justify_self", "align_self"},
@@ -1325,6 +1328,7 @@ class NodeWindowProperties(Properties):
             self.minimized_body = None
 
 class NodeWindowValidationProperties(ValidationProperties):
+    drag_title_bar_only: bool
     drop_shadow: tuple[int, int, int, int, str]
     icon: object
     minimized: bool
@@ -1461,7 +1465,7 @@ def validate_props(props, element_type):
     # `key` is a universal prop for stable component/node identity in lists.
     # It is allowed on every element type and validated separately.
     key_value = props.get("key", None)
-    if key_value is not None and not isinstance(key_value, (str, int)):
+    if key_value is not None and not isinstance(key_value, KEY_TYPES):
         raise ValueError(f"key must be str or int, got {type(key_value).__name__}")
     props_to_check = {k: v for k, v in props.items() if k != "key"}
     unsupported = props_to_check.keys() & UNSUPPORTED_PROPS.get(element_type, set())
