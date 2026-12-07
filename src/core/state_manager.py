@@ -577,20 +577,20 @@ class StateManager:
     def register_effect(self, effect: Effect):
         store.staged_effects.append(effect)
 
-    def highlight(self, id, color=None):
+    def highlight(self, id, color=None, outline=None):
         node = store.id_to_node.get(id)
         if node:
-            node.tree.highlight(id, color)
+            node.tree.highlight(id, color, outline)
 
     def unhighlight(self, id):
         node = store.id_to_node.get(id)
         if node:
             node.tree.unhighlight(id)
 
-    def highlight_briefly(self, id, color=None):
+    def highlight_briefly(self, id, color=None, outline=None):
         node = store.id_to_node.get(id)
         if node:
-            node.tree.highlight_briefly(id, color)
+            node.tree.highlight_briefly(id, color, outline=outline)
 
     def blur(self, pos=None):
         from ..platform.custom_input import custom_input_manager

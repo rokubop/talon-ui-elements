@@ -178,6 +178,8 @@ class MetaState(MetaStateType):
         self._staged_components = {}
         self.decoration_renders = {}
         self._highlighted = {}
+        # id -> width, for a highlight drawn as an outline, not a fill
+        self._outlines = {}
         self._id_to_node = {}
         self._staged_id_to_node = {}
         self._inputs = {}
@@ -226,6 +228,10 @@ class MetaState(MetaStateType):
     @property
     def highlighted(self):
         return self._highlighted
+
+    @property
+    def outlines(self):
+        return self._outlines
 
     @property
     def id_to_node(self):
@@ -350,12 +356,19 @@ class MetaState(MetaStateType):
             return self._last_drag_offset[id]
         return None
 
-    def set_highlighted(self, id, color = None):
+    def set_highlighted(self, id, color = None, outline = None):
+        """`outline`, a width: drawn as a line round the node's edge, inside
+        it, rather than a fill."""
         self._highlighted[id] = color
+        if outline:
+            self._outlines[id] = outline
+        else:
+            self._outlines.pop(id, None)
 
     def set_unhighlighted(self, id):
         if id in self._highlighted:
             self._highlighted.pop(id)
+        self._outlines.pop(id, None)
 
     def drop_highlights_for_missing_nodes(self):
         """Run once the walk has registered every node. set_highlighted takes
@@ -365,6 +378,7 @@ class MetaState(MetaStateType):
             return
         for id in [id for id in self._highlighted if id not in self._id_to_node]:
             self._highlighted.pop(id, None)
+            self._outlines.pop(id, None)
             job = self.unhighlight_jobs.pop(id, None)
             if job:
                 cron.cancel(job[0])
@@ -523,6 +537,7 @@ class MetaState(MetaStateType):
         self._draggable_offset.clear()
         self._last_drag_offset.clear()
         self._highlighted.clear()
+        self._outlines.clear()
         self._inputs.clear()
         self._scroll_regions.clear()
         self._scrollable.clear()
@@ -1312,12 +1327,16 @@ class Tree(TreeType):
             finally:
                 state_manager.set_processing_tree(None)
 
-    def draw_highlight_overlay(self, canvas: SkiaCanvas, node: NodeType, offset: Point2d, color: str = None):
+    def draw_highlight_overlay(self, canvas: SkiaCanvas, node: NodeType, offset: Point2d, color: str = None,
+                               outline: float = None):
+        """The node's highlight over it: a fill, or with `outline` a line
+        that wide round its edge, inside it so nothing clips it and it
+        touches no neighbour. Drawn on top: it never moves anything."""
         transforms = RenderTransforms(offset=offset) if offset.x or offset.y else None
         clip_count = self.apply_clip_regions(canvas, node, transforms)
 
         rect = node.box_model.visible_rect
-        if offset.x or offset.y:
+        if offset.x or offset.y or outline:
             # visible_rect can be the node's own padding_rect - shifting it
             # in place would move the node itself.
             rect = rect.copy()
@@ -1325,20 +1344,34 @@ class Tree(TreeType):
             rect.y += offset.y
         canvas.paint.color = color or node.properties.highlight_color
 
-        if rect:
+        if rect and outline:
+            half = outline / 2
+            rect.x += half
+            rect.y += half
+            rect.width = max(0, rect.width - outline)
+            rect.height = max(0, rect.height - outline)
+            canvas.paint.style = canvas.paint.Style.STROKE
+            canvas.paint.stroke_width = outline
+            draw_rect(canvas, rect, node.properties.get_border_radius())
+            canvas.paint.style = canvas.paint.Style.FILL
+        elif rect:
             draw_rect(canvas, rect, node.properties.get_border_radius())
 
         self.restore_clip_regions(canvas, clip_count)
 
     def draw_highlight_overlays(self, canvas: SkiaCanvas, offset: Point2d):
         canvas.paint.style = canvas.paint.Style.FILL
+        outlines = self.meta_state.outlines
         for id, color in list(self.meta_state.highlighted.items()):
             # The overlay and `highlight_style` are exclusive. A style that
             # paints something owns the node's highlight and gets a
-            # decoration render; everything else falls back to here.
-            if not id in self.meta_state.decoration_renders and id in self.meta_state.id_to_node:
+            # decoration render; everything else falls back to here. An
+            # outline was asked for by name, so it's drawn either way, over
+            # the style.
+            painted = id in self.meta_state.decoration_renders and id not in outlines
+            if not painted and id in self.meta_state.id_to_node:
                 node = self.meta_state.id_to_node[id]
-                self.draw_highlight_overlay(canvas, node, offset, color)
+                self.draw_highlight_overlay(canvas, node, offset, color, outlines.get(id))
 
     def draw_text_mutation(self, canvas: SkiaCanvas, node: NodeType, id: str, offset: Point2d):
         transforms = RenderTransforms(offset=offset) if offset.x or offset.y else None
@@ -1446,9 +1479,9 @@ class Tree(TreeType):
         if self.canvas_decorator:
             self.request_decorator_freeze()
 
-    def highlight_forced(self, id: str, color: str = None):
+    def highlight_forced(self, id: str, color: str = None, outline: float = None):
         self.render_cause.highlight_change()
-        self.meta_state.set_highlighted(id, color)
+        self.meta_state.set_highlighted(id, color, outline)
         self.request_decorator_freeze()
 
     def _retarget_fading_highlight(self, id: str, color: str = None):
@@ -1464,23 +1497,25 @@ class Tree(TreeType):
                 return True
         return False
 
-    def highlight_no_render(self, id: str, color: str = None):
+    def highlight_no_render(self, id: str, color: str = None, outline: float = None):
         if id in self.meta_state.highlighted:
             self._retarget_fading_highlight(id, color)
             return
-        self.meta_state.set_highlighted(id, color)
+        self.meta_state.set_highlighted(id, color, outline)
         node = self.meta_state.id_to_node.get(id)
         if node and node.properties.transition and node.properties.highlight_style:
             self.transition_manager.start_highlight(id, node, "in")
 
-    def highlight(self, id: str, color: str = None):
+    def highlight(self, id: str, color: str = None, outline: float = None):
+        """`outline`, a width: the highlight is a line round the node's
+        edge, inside it, rather than a fill."""
         if id in self.meta_state.highlighted:
             if self._retarget_fading_highlight(id, color):
                 self.request_decorator_freeze()
             return
 
         self.render_cause.highlight_change()
-        self.meta_state.set_highlighted(id, color)
+        self.meta_state.set_highlighted(id, color, outline)
         node = self.meta_state.id_to_node.get(id)
         if node and node.properties.transition and node.properties.highlight_style:
             self.transition_manager.start_highlight(id, node, "in")
@@ -1513,11 +1548,12 @@ class Tree(TreeType):
 
             self.request_decorator_freeze()
 
-    def highlight_briefly(self, id: str, color: str = None, duration: int = DEFAULT_HIGHLIGHT_DURATION_MS):
+    def highlight_briefly(self, id: str, color: str = None, duration: int = DEFAULT_HIGHLIGHT_DURATION_MS,
+                          outline: float = None):
         if id in self.meta_state.unhighlight_jobs:
             job, _ = self.meta_state.unhighlight_jobs.pop(id)
             cron.cancel(job)
-        self.highlight(id, color)
+        self.highlight(id, color, outline)
         def pending_unhighlight():
             # pop first - unhighlight() early-returns if already unhighlighted, stranding the entry
             self.meta_state.unhighlight_jobs.pop(id, None)

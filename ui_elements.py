@@ -236,17 +236,17 @@ class Actions:
         """Get the value of a `input_text` element based on its id"""
         return state_manager.get_input_value(id)
 
-    def ui_elements_highlight(id: str, color: str = None):
-        """Highlight element based on its id. Renders on a decoration layer."""
-        state_manager.highlight(id, color)
+    def ui_elements_highlight(id: str, color: str = None, outline: int = None):
+        """Highlight element based on its id. Renders on a decoration layer. `outline`, a width: a line round the element's edge, inside it, rather than a fill."""
+        state_manager.highlight(id, color, outline)
 
     def ui_elements_unhighlight(id: str):
         """Unhighlight element based on its id. Renders on a decoration layer."""
         state_manager.unhighlight(id)
 
-    def ui_elements_highlight_briefly(id: str, color: str = None):
-        """Highlight element briefly based on its id. Renders on a decoration layer."""
-        state_manager.highlight_briefly(id, color)
+    def ui_elements_highlight_briefly(id: str, color: str = None, outline: int = None):
+        """Highlight element briefly based on its id. Renders on a decoration layer. `outline`, a width: a line round the element's edge, inside it, rather than a fill."""
+        state_manager.highlight_briefly(id, color, outline)
 
     def ui_elements_get_node(id: str):
         """Get node for informational purposes e.g. to access `.box_model`, `.tree`, `.parent_node`, `.children_nodes`, or other properties"""
@@ -285,7 +285,7 @@ class Actions:
             ui,
             texts={"status": "Ready"},
             properties={"panel": {"background_color": "222222"}},
-            highlighted=["key_w"],  # or {"key_w": "ff0000"}
+            highlighted=["key_w"],  # or {"key_w": "ff0000"}, or {"key_w": ("ff0000", 3)} outlined
         )
         ```
         """

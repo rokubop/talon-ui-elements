@@ -301,7 +301,7 @@ class MetaStateType(ABC):
         pass
 
     @abstractmethod
-    def set_highlighted(self, id: str, color: str):
+    def set_highlighted(self, id: str, color: str, outline: float = None):
         pass
 
     @abstractmethod

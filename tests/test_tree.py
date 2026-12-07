@@ -40,6 +40,15 @@ def highlight_test_ui():
         ]
     ]
 
+def outline_test_ui():
+    screen, div, text = actions.user.ui_elements(["screen", "div", "text"])
+    return screen()[
+        div(id="key_x", highlight_style={"background_color": "FF0000"})[
+            text("x")
+        ],
+        div(id="plain", width=40, height=40),
+    ]
+
 def inert_highlight_test_ui():
     screen, div = actions.user.ui_elements(["screen", "div"])
     return screen()[
@@ -68,8 +77,46 @@ class HighlightTests:
             it("should unhighlight mid render walk", expect=False,
                 actual="key_x" in tree.meta_state.highlighted)
 
-            tree.destroy()
-            done()
+            tree.destroy()
+            done()
+        cron.after("50ms", check)
+
+    def test_outline_highlight(self, done):
+        mock_tree = render_ui(outline_test_ui, test_mode=True)
+        def check(tree=mock_tree):
+            from types import SimpleNamespace
+            from talon.types import Point2d
+            state_manager.highlight("plain", "ff0000", 3)
+            it("should keep an outline by id", expect=3,
+                actual=tree.meta_state.outlines.get("plain"))
+            state_manager.highlight("key_x", "ff0000", 2)
+
+            # What draws: the plain one, and the styled one too, its outline
+            # asked for by name, so drawn over its style
+            drawn = []
+            real = tree.draw_highlight_overlay
+            tree.draw_highlight_overlay = (lambda canvas, node, offset, color=None, outline=None:
+                                           drawn.append((node.id, outline)))
+            canvas = SimpleNamespace(paint=SimpleNamespace(style=None,
+                                                           Style=SimpleNamespace(FILL=0)))
+            try:
+                tree.draw_highlight_overlays(canvas, Point2d(0, 0))
+            finally:
+                tree.draw_highlight_overlay = real
+            it("should draw an outline on a plain node", expect=True,
+                actual=("plain", 3) in drawn)
+            it("should draw an outline over a highlight_style", expect=True,
+                actual=("key_x", 2) in drawn)
+
+            state_manager.unhighlight("plain")
+            it("should drop the outline with the highlight", expect=None,
+                actual=tree.meta_state.outlines.get("plain"))
+            state_manager.highlight("plain", "ff0000")
+            it("should fill without an outline", expect=None,
+                actual=tree.meta_state.outlines.get("plain"))
+
+            tree.destroy()
+            done()
         cron.after("50ms", check)
 
     def test_inert_highlight_style_keeps_the_overlay(self, done):

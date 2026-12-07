@@ -43,8 +43,11 @@ class ImageTree(Tree):
             highlighted = highlighted.items()
         else:
             highlighted = [(id, None) for id in highlighted or ()]
-        for id, color in highlighted:
-            self.meta_state.set_highlighted(id, color)
+        # A value is a color, or `(color, outline)`: a line that wide round
+        # the node's edge rather than a fill
+        for id, value in highlighted:
+            color, outline = value if isinstance(value, tuple) else (value, None)
+            self.meta_state.set_highlighted(id, color, outline)
         bounds = self.root_node.boundary_rect
         width = max(1, int(round(bounds.width)))
         height = max(1, int(round(bounds.height)))
