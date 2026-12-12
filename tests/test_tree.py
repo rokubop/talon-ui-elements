@@ -81,6 +81,21 @@ class HighlightTests:
             done()
         cron.after("50ms", check)
 
+    def test_highlight_cancels_a_brief_unhighlight(self, done):
+        mock_tree = render_ui(highlight_test_ui, test_mode=True)
+        def check(tree=mock_tree):
+            state_manager.highlight_briefly("key_x")
+            state_manager.highlight("key_x")
+            it("should drop the pending unhighlight", expect=False,
+                actual="key_x" in tree.meta_state.unhighlight_jobs)
+            def after(tree=tree):
+                it("should stay lit past the brief duration", expect=True,
+                    actual="key_x" in tree.meta_state.highlighted)
+                tree.destroy()
+                done()
+            cron.after("500ms", after)
+        cron.after("50ms", check)
+
     def test_outline_highlight(self, done):
         mock_tree = render_ui(outline_test_ui, test_mode=True)
         def check(tree=mock_tree):

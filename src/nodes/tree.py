@@ -1498,6 +1498,9 @@ class Tree(TreeType):
         return False
 
     def highlight_no_render(self, id: str, color: str = None, outline: float = None):
+        job = self.meta_state.unhighlight_jobs.pop(id, None)
+        if job:
+            cron.cancel(job[0])
         if id in self.meta_state.highlighted:
             self._retarget_fading_highlight(id, color)
             return
@@ -1508,7 +1511,11 @@ class Tree(TreeType):
 
     def highlight(self, id: str, color: str = None, outline: float = None):
         """`outline`, a width: the highlight is a line round the node's
-        edge, inside it, rather than a fill."""
+        edge, inside it, rather than a fill. Lit until unhighlight, so it
+        cancels a pending highlight_briefly unhighlight."""
+        job = self.meta_state.unhighlight_jobs.pop(id, None)
+        if job:
+            cron.cancel(job[0])
         if id in self.meta_state.highlighted:
             if self._retarget_fading_highlight(id, color):
                 self.request_decorator_freeze()
@@ -1550,10 +1557,7 @@ class Tree(TreeType):
 
     def highlight_briefly(self, id: str, color: str = None, duration: int = DEFAULT_HIGHLIGHT_DURATION_MS,
                           outline: float = None):
-        if id in self.meta_state.unhighlight_jobs:
-            job, _ = self.meta_state.unhighlight_jobs.pop(id)
-            cron.cancel(job)
-        self.highlight(id, color, outline)
+        self.highlight(id, color, outline)  # cancels a pending unhighlight
         def pending_unhighlight():
             # pop first - unhighlight() early-returns if already unhighlighted, stranding the entry
             self.meta_state.unhighlight_jobs.pop(id, None)
