@@ -3272,6 +3272,8 @@ class Tree(TreeType):
     def _use_meta_state(self, node: NodeType):
         if node.id:
             self.meta_state.map_id_to_node(node.id, node)
+            if isinstance(node.id, str) and not node.id.startswith(self.guid):
+                store.ids_seen.add(node.id)
 
             if overrides := self.meta_state.get_ref_property_overrides(node.id):
                 node.properties.update_overrides(overrides)

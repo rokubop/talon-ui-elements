@@ -27,6 +27,12 @@ class Store():
         self.root_nodes: list[NodeType] = []
         self.id_to_node: dict[str, NodeType] = {}
         self.id_to_hint: dict[str, str] = {}
+        # Every id a UI was given and rendered, kept when it closes, and
+        # those said once as never rendered (`StateManager.check_id`).
+        # Outlive `clear`. Ids made for a node given none are left out:
+        # a new tree makes new ones, and no caller knows them.
+        self.ids_seen: set[str] = set()
+        self.ids_warned: set[str] = set()
         self.pause_renders = False
         self.reactive_state: dict[str, ReactiveStateType] = {}
         self.named_stores: dict[str, "StateStore"] = {}

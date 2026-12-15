@@ -205,6 +205,7 @@ class Actions:
         actions.user.ui_elements_set_text("my_id", lambda current_text: current_text + "!")
         ```
         """
+        state_manager.check_id(id, "ui_elements_set_text")
         state_manager.set_text_mutation(id, text_or_callable)
 
     def ui_elements_set_property(id: str, property_name: Union[str, dict], value: Any = None):
@@ -223,6 +224,7 @@ class Actions:
         })
         ```
         """
+        state_manager.check_id(id, "ui_elements_set_property")
         if isinstance(property_name, dict):
             for key, val in property_name.items():
                 state_manager.set_ref_property_override(id, key, val)
@@ -239,14 +241,17 @@ class Actions:
 
     def ui_elements_highlight(id: str, color: str = None, outline: int = None):
         """Highlight element based on its id. Renders on a decoration layer. `outline`, a width: a line round the element's edge, inside it, rather than a fill."""
+        state_manager.check_id(id, "ui_elements_highlight")
         state_manager.highlight(id, color, outline)
 
     def ui_elements_unhighlight(id: str):
         """Unhighlight element based on its id. Renders on a decoration layer."""
+        state_manager.check_id(id, "ui_elements_unhighlight")
         state_manager.unhighlight(id)
 
     def ui_elements_highlight_briefly(id: str, color: str = None, outline: int = None):
         """Highlight element briefly based on its id. Renders on a decoration layer. `outline`, a width: a line round the element's edge, inside it, rather than a fill."""
+        state_manager.check_id(id, "ui_elements_highlight_briefly")
         state_manager.highlight_briefly(id, color, outline)
 
     def ui_elements_get_node(id: str):

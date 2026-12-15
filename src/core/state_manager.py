@@ -504,8 +504,16 @@ class StateManager:
                 return
             text_mutations[id] = new_value
             node.tree.render_manager.render_text_mutation()
-        else:
-            print(f"Node with ID '{id}' not found.")
+
+    def check_id(self, id, called: str):
+        """Says once, for a caller's `id` that no UI has ever rendered: a
+        mistyped one, likely. One whose UI has closed is quiet, a HUD
+        updated after it's gone."""
+        if not isinstance(id, str) or id in store.id_to_node \
+                or id in store.ids_seen or id in store.ids_warned:
+            return
+        store.ids_warned.add(id)
+        print(f'ui_elements: no element has ever had the id "{id}" ({called})')
 
     def use_text_mutation(self, node: NodeType):
         if node.tree.meta_state.text_mutations.get(node.id):
