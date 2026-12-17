@@ -216,6 +216,7 @@ def get_font_dirs():
     elif system == "Darwin": # mac
         search_dirs = [
             "/System/Library/Fonts",
+            "/System/Library/Fonts/Supplemental",
             "/Library/Fonts",
             os.path.expanduser("~/Library/Fonts"),
         ]
@@ -385,6 +386,46 @@ def _try_load_typeface(font_path: str) -> Typeface | None:
         return None
 
 
+_WEIGHT_NUMBERS = {
+    "light": 300, "semilight": 350, "regular": 400, "medium": 500,
+    "semibold": 600, "bold": 700, "black": 900,
+}
+
+
+def _weight_name(number: int) -> str:
+    for name in ("light", "semilight", "regular", "medium", "semibold", "bold"):
+        if number < _WEIGHT_NUMBERS[name] + 50:
+            return name
+    return "black"
+
+
+def _mac_face(typeface, weight, italic, want_weight, want_italic):
+    """Mac system fonts are .ttc collections and from_file only loads face 0,
+    so ask CoreText for the weight and slant by family name instead. An
+    unknown name comes back as Helvetica, hence the family check."""
+    if _SYSTEM != "Darwin" or (weight == want_weight and italic == want_italic):
+        return typeface, weight, italic
+    try:
+        from skia import Fontstyle
+        slant = Typeface.Slant.ITALIC if want_italic else Typeface.Slant.UPRIGHT
+        style = Fontstyle(_WEIGHT_NUMBERS.get(want_weight, 400), 5, slant)
+        face = Typeface.from_name(typeface.family_name, style)
+        if face is None or face.family_name != typeface.family_name:
+            return typeface, weight, italic
+        face_weight = _weight_name(face.font_weight)
+        face_italic = face.font_slant != 0
+    except Exception:
+        return typeface, weight, italic
+
+    def score(w, i):
+        wanted = _WEIGHT_ORDER.get(want_weight, 2)
+        return (i == want_italic, -abs(_WEIGHT_ORDER.get(w, 2) - wanted))
+
+    if score(face_weight, face_italic) > score(weight, italic):
+        return face, face_weight, face_italic
+    return typeface, weight, italic
+
+
 class ResolvedFont:
     """A loaded typeface plus what the renderer still has to fake.
 
@@ -435,7 +476,7 @@ def resolve_font(
     if match:
         typeface = _try_load_typeface(match[0])
         if typeface is not None:
-            return _resolved(typeface, match[1], match[2])
+            return _resolved(*_mac_face(typeface, match[1], match[2], want_weight, want_italic))
 
     # Try platform equivalents before giving up
     for equivalent in platform_equivalents.get(font_family.lower(), []):
@@ -445,7 +486,7 @@ def resolve_font(
             typeface = _try_load_typeface(equiv[0])
             if typeface is not None:
                 print(f"Font '{font_family}' not found, using platform equivalent '{equivalent}'")
-                return _resolved(typeface, equiv[1], equiv[2])
+                return _resolved(*_mac_face(typeface, equiv[1], equiv[2], want_weight, want_italic))
 
     # Only log the error once per font to avoid console spam
     if font_family not in _logged_font_errors:
