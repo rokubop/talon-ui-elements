@@ -94,11 +94,12 @@ class ImageTree(Tree):
     def set_texts(self, texts: dict):
         """Once the nodes are known. A callable gets the current text, as
         with set_text. An id that isn't a text is skipped."""
+        from ..text_parts import normalize, plain
         mutations = self.meta_state.text_mutations
         for id, value in (texts or {}).items():
             if id not in mutations:
                 continue
-            mutations[id] = str(value(mutations[id]) if callable(value) else value)
+            mutations[id] = normalize(value(plain(mutations[id])) if callable(value) else value)
 
     def consume_own_effects(self):
         """consume_effects also takes effects with no tree, which belong to

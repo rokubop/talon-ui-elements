@@ -45,13 +45,14 @@ def scale_value(value: Union[int, float]) -> Union[int, float]:
     except:
         return value
 
-def draw_text_simple(c: SkiaCanvas, text, color, properties, x, y):
+def text_paint(properties, font_weight=None) -> Paint:
+    """A paint for `properties`' font, `font_weight` over its own"""
     paint = Paint()
     paint.textsize = properties.font_size
     apply_text_rendering(paint)
     font = resolve_font(
         properties.font_family,
-        properties.font_weight,
+        font_weight or properties.font_weight,
         getattr(properties, "font_style", None),
     )
     if font.typeface:
@@ -60,7 +61,9 @@ def draw_text_simple(c: SkiaCanvas, text, color, properties, x, y):
         paint.font.embolden = True
     if font.synthetic_italic:
         paint.font.skew_x = -0.25
+    return paint
 
+def _draw_with_paint(c: SkiaCanvas, text, color, properties, x, y, paint):
     if properties.stroke_color:
         paint.style = paint.Style.STROKE
         paint.color = properties.stroke_color
@@ -70,6 +73,47 @@ def draw_text_simple(c: SkiaCanvas, text, color, properties, x, y):
     paint.style = paint.Style.FILL
     paint.color = color
     c.draw_text(str(text), x, y, paint)
+
+def draw_text_simple(c: SkiaCanvas, text, color, properties, x, y):
+    _draw_with_paint(c, text, color, properties, x, y, text_paint(properties))
+
+def _advance(paint, text: str) -> float:
+    """How far `text` moves the pen, its leading and trailing spaces too"""
+    if not text:
+        return 0
+    return paint.measure_text(text + "|")[0] - paint.measure_text("|")[0]
+
+def measure_text_parts(parts, properties) -> float:
+    """The width of a text's parts, each in its own weight"""
+    return sum(_advance(text_paint(properties, (style or {}).get("font_weight")), text)
+               for text, style in parts)
+
+def draw_text_parts(c: SkiaCanvas, parts, color, properties, x, y):
+    """A text's parts on one line from `x`, each after the last, a part's
+    color and weight over the text's. Every outline goes down before any
+    fill, as in one text, so a part's outline never covers the last's"""
+    opacity = getattr(properties, "opacity", None)
+    placed = []
+    for text, style in parts:
+        style = style or {}
+        paint = text_paint(properties, style.get("font_weight"))
+        part_color = style.get("color") or color
+        if style.get("color") and opacity is not None:
+            part_color = properties._apply_opacity_to_color(
+                part_color, format(int(round(opacity * 255)), '02X'))
+        if text:
+            placed.append((text, part_color, x, paint))
+        x += _advance(paint, text)
+    if properties.stroke_color:
+        for text, _color, part_x, paint in placed:
+            paint.style = paint.Style.STROKE
+            paint.color = properties.stroke_color
+            paint.stroke_width = properties.stroke_width or 1
+            c.draw_text(text, part_x, y, paint)
+    for text, part_color, part_x, paint in placed:
+        paint.style = paint.Style.FILL
+        paint.color = part_color
+        c.draw_text(text, part_x, y, paint)
 
 def get_screen(index: int = None) -> Screen:
     return ui.main_screen() if index is None else ui.screens()[index]

@@ -204,6 +204,13 @@ class Actions:
         actions.user.ui_elements_set_text("my_id", "Hello world")
         actions.user.ui_elements_set_text("my_id", lambda current_text: current_text + "!")
         ```
+
+        A list sets parts, drawn on one line, each after the last. A part is a str or a
+        (str, style) tuple, the style's `color` and `font_weight` over the text's:
+        ```
+        actions.user.ui_elements_set_text("my_id", [("pop", {"color": "87ceeb"}), "  jump"])
+        ```
+        A callable gets the current text as a str.
         """
         state_manager.check_id(id, "ui_elements_set_text")
         state_manager.set_text_mutation(id, text_or_callable)

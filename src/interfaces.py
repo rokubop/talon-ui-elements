@@ -209,7 +209,7 @@ class MetaStateType(ABC):
     _last_drag_offset: dict[str, Point2d]
     _scrollable = dict[str, ScrollableType]
     _states: dict[str, Any]
-    _text_mutations: dict[str, str]
+    _text_mutations: dict[str, Any]
     _text_with_for_ids: dict[str, str]
     _style_mutations: dict[str, dict[str, Union[str, int]]]
     _id_to_node: dict[str, 'NodeType']

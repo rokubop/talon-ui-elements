@@ -488,18 +488,20 @@ class StateManager:
     def get_text_mutation(self, id):
         node = store.id_to_node.get(id)
         if node:
-            return node.tree.meta_state.get_text_mutation(id)
+            from ..text_parts import plain
+            return plain(node.tree.meta_state.get_text_mutation(id))
         return ""
 
     def set_text_mutation(self, id, text_or_callable):
         node = store.id_to_node.get(id)
         if node:
+            from ..text_parts import normalize, plain
             text_mutations = node.tree.meta_state.text_mutations
             old_value = text_mutations.get(id)
             if isinstance(text_or_callable, Callable):
-                new_value = str(text_or_callable(old_value if old_value is not None else ""))
+                new_value = normalize(text_or_callable(plain(old_value) if old_value is not None else ""))
             else:
-                new_value = str(text_or_callable)
+                new_value = normalize(text_or_callable)
             if new_value == old_value:
                 return
             text_mutations[id] = new_value
@@ -518,8 +520,9 @@ class StateManager:
     def use_text_mutation(self, node: NodeType):
         if node.tree.meta_state.text_mutations.get(node.id):
             return node.tree.meta_state.text_mutations[node.id]
-        node.tree.meta_state.text_mutations[node.id] = node.text
-        return node.text
+        value = getattr(node, "text_value", node.text)
+        node.tree.meta_state.text_mutations[node.id] = value
+        return value
 
     def get_input_value(self, id):
         from ..platform.custom_input import custom_input_manager
