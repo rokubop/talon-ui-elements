@@ -5,13 +5,14 @@ from ..properties import (
     validate_props,
 )
 from ..constants import ELEMENT_ENUM_TYPE, DEFAULT_LINK_COLOR, DEFAULT_LINK_HOVER_COLOR
+from .node import Node
 from .node_text import NodeText
 from .node_button import NodeButton
 from ..core.store import store
 from ..core.state_manager import state_manager
 
 def link(*args, text=None, **additional_props):
-    if args and isinstance(args[0], (str, list)):
+    if args and not isinstance(args[0], (dict, Node)):
         text = args[0]
         args = args[1:]
 

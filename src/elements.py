@@ -307,11 +307,11 @@ def text(text_str: Union[str, list] = "", props=None, **additional_props):
 # code() is imported from .nodes.code
 
 def button(*args, text=None, **additional_props):
-    if args and isinstance(args[0], (str, list)):
+    if args and isinstance(args[0], Node):
+        raise TypeError(f"Cannot pass an element/node directly to button(). To add children, use the [] syntax: button()[your_element]")
+    elif args and not isinstance(args[0], dict):
         text = args[0]
         args = args[1:]
-    elif args and isinstance(args[0], Node):
-        raise TypeError(f"Cannot pass an element/node directly to button(). To add children, use the [] syntax: button()[your_element]")
 
     props = args[0] if args and isinstance(args[0], dict) else {}
 

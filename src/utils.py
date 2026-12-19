@@ -88,13 +88,16 @@ def _part_paints(properties, parts) -> dict:
 
 def _advance(paint, properties, weight, text: str) -> float:
     """How far `text` moves the pen, its leading and trailing spaces too.
-    Cached with plain texts' widths, so a redraw measures nothing"""
+    Cached with plain texts' widths. `paint` may be a function making it,
+    called only to measure"""
     if not text:
         return 0
     key = ((properties.font_size, properties.font_family, weight or properties.font_weight,
             getattr(properties, "font_style", None)), text)
     width = text_width_cache.get(key)
     if width is None:
+        if callable(paint):
+            paint = paint()
         width = paint.measure_text(text + "|")[0] - paint.measure_text("|")[0]
         if len(text_width_cache) >= TEXT_WIDTH_CACHE_MAX:
             text_width_cache.clear()
@@ -103,10 +106,11 @@ def _advance(paint, properties, weight, text: str) -> float:
 
 def measure_text_parts(parts, properties) -> float:
     """The width of a text's parts, each in its own weight"""
-    paints = _part_paints(properties, parts)
-    return sum(_advance(paints[(style or {}).get("font_weight")], properties,
-                        (style or {}).get("font_weight"), text)
-               for text, style in parts)
+    total = 0
+    for text, style in parts:
+        weight = (style or {}).get("font_weight")
+        total += _advance(lambda: text_paint(properties, weight), properties, weight, text)
+    return total
 
 def draw_text_parts(c: SkiaCanvas, parts, color, properties, x, y):
     """A text's parts on one line from `x`, each after the last, a part's
@@ -115,7 +119,8 @@ def draw_text_parts(c: SkiaCanvas, parts, color, properties, x, y):
     opacity = getattr(properties, "opacity", None)
     paints = _part_paints(properties, parts)
     placed = []
-    for text, style in parts:
+    last = len(parts) - 1
+    for i, (text, style) in enumerate(parts):
         style = style or {}
         weight = style.get("font_weight")
         part_color = style.get("color") or color
@@ -124,7 +129,8 @@ def draw_text_parts(c: SkiaCanvas, parts, color, properties, x, y):
                 part_color, format(int(round(opacity * 255)), '02X'))
         if text:
             placed.append((text, part_color, x, paints[weight]))
-        x += _advance(paints[weight], properties, weight, text)
+        if i < last:
+            x += _advance(paints[weight], properties, weight, text)
     if properties.stroke_color:
         for text, _color, part_x, paint in placed:
             paint.style = paint.Style.STROKE

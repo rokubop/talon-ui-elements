@@ -144,15 +144,13 @@ def text_stories():
             component(example_with_code, props={
                 "title": "Text parts",
                 "example": text([
-                    ("pop", {"color": "#87CEEB"}),
-                    "  ·  ",
-                    ("jump", {"font_weight": "bold"}),
+                    ("Error", {"color": "#E05252", "font_weight": "bold"}),
+                    ": file not found",
                 ], color=t.TEXT),
                 "code": textwrap.dedent("""\
                     text([
-                        ("pop", {"color": "#87CEEB"}),
-                        "  ·  ",
-                        ("jump", {"font_weight": "bold"}),
+                        ("Error", {"color": "#E05252", "font_weight": "bold"}),
+                        ": file not found",
                     ])""")
             }),
 

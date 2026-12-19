@@ -8,6 +8,7 @@ from ..interfaces import (
     TreeType,
 )
 from .store import store
+from ..text_parts import normalize, plain
 from .render_manager import RenderTaskScrolling, RenderTask, RenderCause, on_base_canvas_change
 import gc
 
@@ -488,14 +489,12 @@ class StateManager:
     def get_text_mutation(self, id):
         node = store.id_to_node.get(id)
         if node:
-            from ..text_parts import plain
             return plain(node.tree.meta_state.get_text_mutation(id))
         return ""
 
     def set_text_mutation(self, id, text_or_callable):
         node = store.id_to_node.get(id)
         if node:
-            from ..text_parts import normalize, plain
             text_mutations = node.tree.meta_state.text_mutations
             old_value = text_mutations.get(id)
             if isinstance(text_or_callable, Callable):

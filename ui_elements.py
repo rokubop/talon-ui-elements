@@ -203,7 +203,7 @@ class Actions:
 
         actions.user.ui_elements_set_text("my_id", "Hello world")
         actions.user.ui_elements_set_text("my_id", lambda current_text: current_text + "!")
-        actions.user.ui_elements_set_text("my_id", [("pop", {"color": "87ceeb"}), " jump"])
+        actions.user.ui_elements_set_text("my_id", [("Error", {"color": "red"}), ": file not found"])
         ```
         """
         state_manager.check_id(id, "ui_elements_set_text")

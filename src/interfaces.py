@@ -249,7 +249,7 @@ class MetaStateType(ABC):
         pass
 
     @property
-    def text_mutations(self) -> dict[str, str]:
+    def text_mutations(self) -> dict[str, Any]:
         pass
 
     @property
