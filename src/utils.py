@@ -10,7 +10,7 @@ from talon.screen import Screen
 from talon.types import Rect
 from typing import Union, Callable, TypeVar
 from .constants import NAMED_COLORS_TO_HEX
-from .fonts import apply_text_rendering, resolve_font
+from .fonts import apply_text_rendering, resolve_font, text_width_cache, TEXT_WIDTH_CACHE_MAX
 from .border_radius import BorderRadius, draw_manual_rounded_rect_path
 
 debug = True
@@ -77,15 +77,35 @@ def _draw_with_paint(c: SkiaCanvas, text, color, properties, x, y, paint):
 def draw_text_simple(c: SkiaCanvas, text, color, properties, x, y):
     _draw_with_paint(c, text, color, properties, x, y, text_paint(properties))
 
-def _advance(paint, text: str) -> float:
-    """How far `text` moves the pen, its leading and trailing spaces too"""
+def _part_paints(properties, parts) -> dict:
+    """A paint for each weight the parts use, None the text's own"""
+    paints = {}
+    for _text, style in parts:
+        weight = (style or {}).get("font_weight")
+        if weight not in paints:
+            paints[weight] = text_paint(properties, weight)
+    return paints
+
+def _advance(paint, properties, weight, text: str) -> float:
+    """How far `text` moves the pen, its leading and trailing spaces too.
+    Cached with plain texts' widths, so a redraw measures nothing"""
     if not text:
         return 0
-    return paint.measure_text(text + "|")[0] - paint.measure_text("|")[0]
+    key = ((properties.font_size, properties.font_family, weight or properties.font_weight,
+            getattr(properties, "font_style", None)), text)
+    width = text_width_cache.get(key)
+    if width is None:
+        width = paint.measure_text(text + "|")[0] - paint.measure_text("|")[0]
+        if len(text_width_cache) >= TEXT_WIDTH_CACHE_MAX:
+            text_width_cache.clear()
+        text_width_cache[key] = width
+    return width
 
 def measure_text_parts(parts, properties) -> float:
     """The width of a text's parts, each in its own weight"""
-    return sum(_advance(text_paint(properties, (style or {}).get("font_weight")), text)
+    paints = _part_paints(properties, parts)
+    return sum(_advance(paints[(style or {}).get("font_weight")], properties,
+                        (style or {}).get("font_weight"), text)
                for text, style in parts)
 
 def draw_text_parts(c: SkiaCanvas, parts, color, properties, x, y):
@@ -93,17 +113,18 @@ def draw_text_parts(c: SkiaCanvas, parts, color, properties, x, y):
     color and weight over the text's. Every outline goes down before any
     fill, as in one text, so a part's outline never covers the last's"""
     opacity = getattr(properties, "opacity", None)
+    paints = _part_paints(properties, parts)
     placed = []
     for text, style in parts:
         style = style or {}
-        paint = text_paint(properties, style.get("font_weight"))
+        weight = style.get("font_weight")
         part_color = style.get("color") or color
         if style.get("color") and opacity is not None:
             part_color = properties._apply_opacity_to_color(
                 part_color, format(int(round(opacity * 255)), '02X'))
         if text:
-            placed.append((text, part_color, x, paint))
-        x += _advance(paint, text)
+            placed.append((text, part_color, x, paints[weight]))
+        x += _advance(paints[weight], properties, weight, text)
     if properties.stroke_color:
         for text, _color, part_x, paint in placed:
             paint.style = paint.Style.STROKE

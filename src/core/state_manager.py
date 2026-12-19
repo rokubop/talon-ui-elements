@@ -520,7 +520,7 @@ class StateManager:
     def use_text_mutation(self, node: NodeType):
         if node.tree.meta_state.text_mutations.get(node.id):
             return node.tree.meta_state.text_mutations[node.id]
-        value = getattr(node, "text_value", node.text)
+        value = node.text_value
         node.tree.meta_state.text_mutations[node.id] = value
         return value
 

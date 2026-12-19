@@ -321,11 +321,11 @@ class MetaStateType(ABC):
         pass
 
     @abstractmethod
-    def set_text_mutation(self, id: str, text: str):
+    def set_text_mutation(self, id: str, text: Any):
         pass
 
     @abstractmethod
-    def use_text_mutation(self, id: str, initial_text: str):
+    def use_text_mutation(self, id: str, initial_text: Any):
         pass
 
     @abstractmethod

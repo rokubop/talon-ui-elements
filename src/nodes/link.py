@@ -11,7 +11,7 @@ from ..core.store import store
 from ..core.state_manager import state_manager
 
 def link(*args, text=None, **additional_props):
-    if args and isinstance(args[0], str):
+    if args and isinstance(args[0], (str, list)):
         text = args[0]
         args = args[1:]
 

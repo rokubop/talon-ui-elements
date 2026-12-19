@@ -3290,8 +3290,7 @@ class Tree(TreeType):
                 elif getattr(node, 'selectable', False):
                     pass
                 else:
-                    self.meta_state.use_text_mutation(
-                        node.id, initial_text=getattr(node, "text_value", node.text))
+                    self.meta_state.use_text_mutation(node.id, initial_text=node.text_value)
             elif node.element_type == ELEMENT_ENUM_TYPE["window"]:
                 self.meta_state.add_window(node.id)
 

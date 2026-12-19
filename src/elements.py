@@ -297,7 +297,7 @@ def th(*args, **additional_props):
 
     return th_node
 
-def text(text_str: str = "", props=None, **additional_props):
+def text(text_str: Union[str, list] = "", props=None, **additional_props):
     if isinstance(text_str, str):
         text_str = text_str.replace("\r\n", "\n")
     properties = validate_combined_props(props, additional_props, ELEMENT_ENUM_TYPE["text"])
@@ -307,7 +307,7 @@ def text(text_str: str = "", props=None, **additional_props):
 # code() is imported from .nodes.code
 
 def button(*args, text=None, **additional_props):
-    if args and isinstance(args[0], str):
+    if args and isinstance(args[0], (str, list)):
         text = args[0]
         args = args[1:]
     elif args and isinstance(args[0], Node):

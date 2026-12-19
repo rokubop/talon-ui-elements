@@ -31,7 +31,7 @@ class NodeText(Node):
         self.text = ""
         # A list of (str, style or None) when the text is parts, else None
         self.text_parts = None
-        self.set_value(text)
+        self.set_text_value(text)
         self.cursor_pre_draw_text = (0, 0)
         self.text_multiline = None
         self.text_width = 0
@@ -48,7 +48,7 @@ class NodeText(Node):
             self.interactive = not self.disabled
             self.focusable = self.interactive
 
-    def set_value(self, value):
+    def set_text_value(self, value):
         """A str, or a list of parts: str or (str, {style})"""
         value = normalize(value)
         self.text_parts = value if isinstance(value, list) else None
@@ -217,7 +217,7 @@ class NodeText(Node):
 
     def v2_measure_intrinsic_size(self, c: SkiaCanvas):
         if self.element_type == "text" and self.own_id and not self.selectable:
-            self.set_value(state_manager.use_text_mutation(self))
+            self.set_text_value(state_manager.use_text_mutation(self))
 
         paint = self._make_paint()
         self.text_line_height = self._measure_line_height(paint)
