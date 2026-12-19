@@ -52,6 +52,18 @@ Pass a list of element names to get the elements you need. You can request any c
 | `error_boundary` | Reactive | Wrap a render function so an exception inside it shows a visible error card scoped to that subtree, instead of blanking the tree. First two args mirror `component()` (`renderer, props`); kwargs style the error card (`background_color`, `padding`, `border_radius`, ...) or override pieces (`label`, `title_color`, `message_color`, `code_props`, `fallback`). | `error_boundary(my_view, props, background_color="111", label="MyView")` |
 | `style` | Utility | Set styles for all elements or per `class_name` instead of inline (see [style.md](concepts/style.md)) | `style({"text": {"color": "red"}, ".header": {"font_size": 24}})` |
 
+## Text parts
+
+A text given a list draws its parts on one line, each after the last. A part is a str, in the text's own style, or a `(str, style)` tuple whose `color` and `font_weight` go over the text's. `set_text` takes the same list and stays on the decoration layer: a part's position comes from the widths of the parts before it, not from layout.
+
+```py
+text([("pop", {"color": "87ceeb"}), "  ·  jump"], id="last", color="FFFFFF", font_weight="bold")
+
+actions.user.ui_elements_set_text("last", [("hiss", {"color": "87ceeb"}), "  ·  stop"])
+```
+
+Parts never wrap. Font size, family and stroke are the text's, the same for every part.
+
 ## Full Example
 
 ```py

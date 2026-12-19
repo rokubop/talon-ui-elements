@@ -72,8 +72,10 @@ from ..interfaces import (
 )
 from ..hints import draw_hint, draw_scroll_button_hint, get_hint_generator, hint_clear_state, hint_tag_enable
 from ..style import Style
+from ..text_parts import normalize as normalize_text
 from ..utils import (
     _expand_shorthand_hex,
+    draw_text_parts,
     draw_text_simple,
     get_active_color_from_highlight_color,
     get_combined_screens_rect,
@@ -402,11 +404,11 @@ class MetaState(MetaStateType):
 
     def set_text_mutation(self, id, text):
         if id in self._id_to_node:
-            self._text_mutations[id] = str(text)
+            self._text_mutations[id] = normalize_text(text)
 
     def use_text_mutation(self, id, initial_text):
         if id not in self._text_mutations:
-            self._text_mutations[id] = str(initial_text)
+            self._text_mutations[id] = normalize_text(initial_text)
         return self._text_mutations[id]
 
     def set_style_mutation(self, id, style):
@@ -1382,7 +1384,9 @@ class Tree(TreeType):
         y += offset.y
         text_value = self.meta_state.get_text_mutation(id)
 
-        if node.text_multiline and "\n" not in str(text_value):
+        if isinstance(text_value, list):
+            draw_text_parts(canvas, text_value, node.properties.color, node.properties, x, y)
+        elif node.text_multiline and "\n" not in str(text_value):
             # set_text changed to single line, draw simple
             draw_text_simple(canvas, text_value, node.properties.color, node.properties, x, y)
         elif node.text_multiline:
@@ -3286,7 +3290,8 @@ class Tree(TreeType):
                 elif getattr(node, 'selectable', False):
                     pass
                 else:
-                    self.meta_state.use_text_mutation(node.id, initial_text=node.text)
+                    self.meta_state.use_text_mutation(
+                        node.id, initial_text=getattr(node, "text_value", node.text))
             elif node.element_type == ELEMENT_ENUM_TYPE["window"]:
                 self.meta_state.add_window(node.id)
 
