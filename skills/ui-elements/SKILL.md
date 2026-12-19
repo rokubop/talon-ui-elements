@@ -263,7 +263,7 @@ See: `docs/actions.md`
 # Decoration layer (no re-render):
 actions.user.ui_elements_set_text("element_id", "new text")
 actions.user.ui_elements_set_text("element_id", lambda current: current + "!")
-actions.user.ui_elements_set_text("element_id", [("pop", {"color": "87ceeb"}), "  jump"])  # parts: one line, own color/font_weight each
+actions.user.ui_elements_set_text("element_id", [("pop", {"color": "87ceeb"}), "  jump"])
 actions.user.ui_elements_highlight("element_id")
 actions.user.ui_elements_unhighlight("element_id")
 actions.user.ui_elements_highlight_briefly("element_id")
