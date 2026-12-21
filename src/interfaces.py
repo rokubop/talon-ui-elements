@@ -204,11 +204,12 @@ class MetaStateType(ABC):
     decoration_renders: dict
     _highlighted: dict[str, str]
     _buttons: set[str]
+    _hover_links: list[tuple[str, str]]
     _draggable_offset: dict[str, Point2d]
     _last_drag_offset: dict[str, Point2d]
     _scrollable = dict[str, ScrollableType]
     _states: dict[str, Any]
-    _text_mutations: dict[str, str]
+    _text_mutations: dict[str, Any]
     _text_with_for_ids: dict[str, str]
     _style_mutations: dict[str, dict[str, Union[str, int]]]
     _id_to_node: dict[str, 'NodeType']
@@ -248,7 +249,7 @@ class MetaStateType(ABC):
         pass
 
     @property
-    def text_mutations(self) -> dict[str, str]:
+    def text_mutations(self) -> dict[str, Any]:
         pass
 
     @property
@@ -300,7 +301,7 @@ class MetaStateType(ABC):
         pass
 
     @abstractmethod
-    def set_highlighted(self, id: str, color: str):
+    def set_highlighted(self, id: str, color: str, outline: float = None):
         pass
 
     @abstractmethod
@@ -320,11 +321,11 @@ class MetaStateType(ABC):
         pass
 
     @abstractmethod
-    def set_text_mutation(self, id: str, text: str):
+    def set_text_mutation(self, id: str, text: Any):
         pass
 
     @abstractmethod
-    def use_text_mutation(self, id: str, initial_text: str):
+    def use_text_mutation(self, id: str, initial_text: Any):
         pass
 
     @abstractmethod
@@ -714,14 +715,6 @@ class RenderManagerType(ABC):
         pass
 
     @abstractmethod
-    def is_drag_start(self):
-        pass
-
-    @abstractmethod
-    def is_dragging(self):
-        pass
-
-    @abstractmethod
     def is_drag_end(self):
         pass
 
@@ -772,10 +765,6 @@ class RenderManagerType(ABC):
         pass
 
     @abstractmethod
-    def render_drag_start(self):
-        pass
-
-    @abstractmethod
     def render_drag_end(self):
         pass
 
@@ -814,9 +803,10 @@ class TreeType(ABC):
     canvas_mouse: Canvas
     current_canvas: SkiaCanvas
     cursor: CursorType
-    draggable_node: NodeType
+    draggable_nodes: List[NodeType]
     draggable_node_delta_pos: Point2d
-    drag_handle_node: NodeType
+    drag_handles: List[tuple[NodeType, NodeType]]
+    drag_target: NodeType
     effects: List[Effect]
     meta_state: MetaStateType
     name: str

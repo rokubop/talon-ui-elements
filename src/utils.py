@@ -1,5 +1,6 @@
 import hashlib
 import inspect
+import traceback
 from talon import ui
 from talon.skia.canvas import Canvas as SkiaCanvas
 from talon.skia.paint import Paint
@@ -9,8 +10,18 @@ from talon.screen import Screen
 from talon.types import Rect
 from typing import Union, Callable, TypeVar
 from .constants import NAMED_COLORS_TO_HEX
-from .fonts import get_typeface
+from .fonts import apply_text_rendering, resolve_font, text_width_cache, TEXT_WIDTH_CACHE_MAX
 from .border_radius import BorderRadius, draw_manual_rounded_rect_path
+
+debug = True
+
+def log_trace():
+    if debug:
+        traceback.print_exc()
+
+def log(*args):
+    if debug:
+        print("LOG:", *args)
 
 def get_scale() -> float:
     try:
@@ -34,19 +45,25 @@ def scale_value(value: Union[int, float]) -> Union[int, float]:
     except:
         return value
 
-def draw_text_simple(c: SkiaCanvas, text, color, properties, x, y):
+def text_paint(properties, font_weight=None) -> Paint:
+    """A paint for `properties`' font, `font_weight` over its own"""
     paint = Paint()
     paint.textsize = properties.font_size
-    c.paint.antialias = True
-    if properties.font_family:
-        typeface = get_typeface(properties.font_family, properties.font_weight)
-        if typeface:
-            paint.typeface = typeface
-    if properties.font_weight == "bold":
+    apply_text_rendering(paint)
+    font = resolve_font(
+        properties.font_family,
+        font_weight or properties.font_weight,
+        getattr(properties, "font_style", None),
+    )
+    if font.typeface:
+        paint.typeface = font.typeface
+    if font.synthetic_bold:
         paint.font.embolden = True
-    if getattr(properties, "font_style", "normal") == "italic":
+    if font.synthetic_italic:
         paint.font.skew_x = -0.25
+    return paint
 
+def _draw_with_paint(c: SkiaCanvas, text, color, properties, x, y, paint):
     if properties.stroke_color:
         paint.style = paint.Style.STROKE
         paint.color = properties.stroke_color
@@ -56,6 +73,74 @@ def draw_text_simple(c: SkiaCanvas, text, color, properties, x, y):
     paint.style = paint.Style.FILL
     paint.color = color
     c.draw_text(str(text), x, y, paint)
+
+def draw_text_simple(c: SkiaCanvas, text, color, properties, x, y):
+    _draw_with_paint(c, text, color, properties, x, y, text_paint(properties))
+
+def _part_paints(properties, parts) -> dict:
+    """A paint for each weight the parts use, None the text's own"""
+    paints = {}
+    for _text, style in parts:
+        weight = (style or {}).get("font_weight")
+        if weight not in paints:
+            paints[weight] = text_paint(properties, weight)
+    return paints
+
+def _advance(paint, properties, weight, text: str) -> float:
+    """How far `text` moves the pen, its leading and trailing spaces too.
+    Cached with plain texts' widths. `paint` may be a function making it,
+    called only to measure"""
+    if not text:
+        return 0
+    key = ((properties.font_size, properties.font_family, weight or properties.font_weight,
+            getattr(properties, "font_style", None)), text)
+    width = text_width_cache.get(key)
+    if width is None:
+        if callable(paint):
+            paint = paint()
+        width = paint.measure_text(text + "|")[0] - paint.measure_text("|")[0]
+        if len(text_width_cache) >= TEXT_WIDTH_CACHE_MAX:
+            text_width_cache.clear()
+        text_width_cache[key] = width
+    return width
+
+def measure_text_parts(parts, properties) -> float:
+    """The width of a text's parts, each in its own weight"""
+    total = 0
+    for text, style in parts:
+        weight = (style or {}).get("font_weight")
+        total += _advance(lambda: text_paint(properties, weight), properties, weight, text)
+    return total
+
+def draw_text_parts(c: SkiaCanvas, parts, color, properties, x, y):
+    """A text's parts on one line from `x`, each after the last, a part's
+    color and weight over the text's. Every outline goes down before any
+    fill, as in one text, so a part's outline never covers the last's"""
+    opacity = getattr(properties, "opacity", None)
+    paints = _part_paints(properties, parts)
+    placed = []
+    last = len(parts) - 1
+    for i, (text, style) in enumerate(parts):
+        style = style or {}
+        weight = style.get("font_weight")
+        part_color = style.get("color") or color
+        if style.get("color") and opacity is not None:
+            part_color = properties._apply_opacity_to_color(
+                part_color, format(int(round(opacity * 255)), '02X'))
+        if text:
+            placed.append((text, part_color, x, paints[weight]))
+        if i < last:
+            x += _advance(paints[weight], properties, weight, text)
+    if properties.stroke_color:
+        for text, _color, part_x, paint in placed:
+            paint.style = paint.Style.STROKE
+            paint.color = properties.stroke_color
+            paint.stroke_width = properties.stroke_width or 1
+            c.draw_text(text, part_x, y, paint)
+    for text, part_color, part_x, paint in placed:
+        paint.style = paint.Style.FILL
+        paint.color = part_color
+        c.draw_text(text, part_x, y, paint)
 
 def get_screen(index: int = None) -> Screen:
     return ui.main_screen() if index is None else ui.screens()[index]
@@ -123,6 +208,10 @@ def _expand_shorthand_hex(color: str) -> str:
 def get_active_color_from_highlight_color(highlight_color: str) -> str:
     """If highlightcolor is "FFFFFF66", return "FFFFFF88"."""
     highlight_color = _expand_shorthand_hex(highlight_color)
+    if len(highlight_color) < 8:
+        # No alpha to raise. Slicing the last two chars off "4A9AF5" would
+        # eat half the blue channel and repaint the element a new color.
+        return highlight_color
     base_color = highlight_color[:-2]  # "FFFFFF"
     alpha = highlight_color[-2:]       # "66"
 

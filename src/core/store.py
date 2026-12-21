@@ -27,8 +27,15 @@ class Store():
         self.root_nodes: list[NodeType] = []
         self.id_to_node: dict[str, NodeType] = {}
         self.id_to_hint: dict[str, str] = {}
+        # Every id a UI was given and rendered, kept when it closes, and
+        # those said once as never rendered (`StateManager.check_id`).
+        # Outlive `clear`. Ids made for a node given none are left out:
+        # a new tree makes new ones, and no caller knows them.
+        self.ids_seen: set[str] = set()
+        self.ids_warned: set[str] = set()
         self.pause_renders = False
         self.reactive_state: dict[str, ReactiveStateType] = {}
+        self.named_stores: dict[str, "StateStore"] = {}
         self.staged_effects: list[Effect] = []
         self.ref_count_nodes = 0
         self.ref_count_trees = 0
@@ -56,6 +63,13 @@ class Store():
             "drag_relative_offset": None,
         }
 
+    def owning_store(self, key: str):
+        """The store `"gk.game"` belongs to, or None if nothing owns "gk"."""
+        name, separator, _ = key.partition(".")
+        if separator and name in self.named_stores:
+            return self.named_stores[name]
+        return None
+
     def synchronize_ids(self):
         new_id_to_node = {}
         for tree in self.trees:
@@ -75,7 +89,12 @@ class Store():
         self.root_nodes = []
         self.id_to_node = {}
         self.id_to_hint = {}
-        self.reactive_state = {}
+        # Stores outlive every tree, so their values survive clearing.
+        self.reactive_state = {
+            key: value
+            for key, value in self.reactive_state.items()
+            if self.owning_store(key)
+        }
         self.staged_effects = []
         self.reset_mouse_state()
 

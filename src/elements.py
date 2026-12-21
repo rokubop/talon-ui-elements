@@ -297,7 +297,7 @@ def th(*args, **additional_props):
 
     return th_node
 
-def text(text_str: str = "", props=None, **additional_props):
+def text(text_str: Union[str, list] = "", props=None, **additional_props):
     if isinstance(text_str, str):
         text_str = text_str.replace("\r\n", "\n")
     properties = validate_combined_props(props, additional_props, ELEMENT_ENUM_TYPE["text"])
@@ -307,11 +307,11 @@ def text(text_str: str = "", props=None, **additional_props):
 # code() is imported from .nodes.code
 
 def button(*args, text=None, **additional_props):
-    if args and isinstance(args[0], str):
+    if args and isinstance(args[0], Node):
+        raise TypeError(f"Cannot pass an element/node directly to button(). To add children, use the [] syntax: button()[your_element]")
+    elif args and not isinstance(args[0], dict):
         text = args[0]
         args = args[1:]
-    elif args and isinstance(args[0], Node):
-        raise TypeError(f"Cannot pass an element/node directly to button(). To add children, use the [] syntax: button()[your_element]")
 
     props = args[0] if args and isinstance(args[0], dict) else {}
 
@@ -404,12 +404,18 @@ def window(props=None, **additional_props):
             "border_radius",
             "border_width",
             "border_color",
+            "drag_bounds",
             "drag_title_bar_only",
             "drop_shadow",
             "icon",
             "on_minimize",
+            "on_drag_end",
             "on_restore",
             "on_close",
+            "on_click_outside",
+            "minimize_on_click_outside",
+            "close_on_click_outside",
+            "flash_on_minimize",
             "title",
             "show_title_bar",
             "resizable",
@@ -463,10 +469,12 @@ def modal(
     props=None,
     **additional_props,
 ):
-    """Full-viewport overlay layer. Pass content sizing (`width`, `height`,
-    `padding`, etc.) directly — they apply to the centered content panel,
-    not the full-viewport wrapper. The wrapper always covers the screen and
-    auto-scopes hints/clicks to its subtree while open."""
+    """Overlay layer. Pass content sizing (`width`, `height`, `padding`, etc.)
+    directly — they apply to the centered content panel, not the wrapper.
+    The wrapper covers its host and auto-scopes hints/clicks to its subtree
+    while open. The host is the enclosing `window`'s body when there is one,
+    so the modal follows that window (across screens included) and its title
+    bar stays usable; otherwise it is the screen."""
     properties = validate_combined_props(props, additional_props, ELEMENT_ENUM_TYPE["modal"])
 
     content_defaults = {

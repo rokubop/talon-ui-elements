@@ -10,13 +10,15 @@ from ..interfaces import Size2d, RenderTransforms
 from ..constants import DEFAULT_COLOR
 from ..properties import NodeTextProperties
 from ..fonts import (
-    get_typeface,
+    apply_text_rendering,
+    resolve_font,
     line_height_cache,
     text_width_cache,
     TEXT_WIDTH_CACHE_MAX,
 )
+from ..text_parts import normalize, plain
 from ..text_utils import binary_search_cursor, wrap_lines
-from ..utils import draw_text_simple
+from ..utils import draw_text_simple, draw_text_parts, measure_text_parts
 
 ElementType = Literal['button', 'text', 'link']
 
@@ -26,7 +28,10 @@ class NodeText(Node):
             element_type=element_type,
             properties=properties
         )
-        self.text = str(text)
+        self.text = ""
+        # A list of (str, style or None) when the text is parts, else None
+        self.text_parts = None
+        self.set_text_value(text)
         self.cursor_pre_draw_text = (0, 0)
         self.text_multiline = None
         self.text_width = 0
@@ -42,6 +47,17 @@ class NodeText(Node):
             self.disabled = self.properties.disabled or False
             self.interactive = not self.disabled
             self.focusable = self.interactive
+
+    def set_text_value(self, value):
+        """A str, or a list of parts: str or (str, {style})"""
+        value = normalize(value)
+        self.text_parts = value if isinstance(value, list) else None
+        self.text = plain(value)
+
+    @property
+    def text_value(self):
+        """The text as given: its parts, or its str"""
+        return self.text_parts if self.text_parts is not None else self.text
 
     @property
     def own_id(self):
@@ -62,12 +78,20 @@ class NodeText(Node):
     def _make_paint(self):
         paint = Paint()
         paint.textsize = self.properties.font_size
-        if self.properties.font_family:
-            typeface = get_typeface(self.properties.font_family, self.properties.font_weight)
-            if typeface:
-                paint.typeface = typeface
-        paint.font.embolden = self.properties.font_weight == "bold"
-        if self.properties.font_style == "italic":
+        # c.draw_text uses the paint passed to it, not c.paint, so the
+        # canvas-level antialias flag never reaches text.
+        apply_text_rendering(paint)
+        font = resolve_font(
+            self.properties.font_family,
+            self.properties.font_weight,
+            self.properties.font_style,
+        )
+        if font.typeface:
+            paint.typeface = font.typeface
+        # embolden and skew_x are synthesized and look visibly weaker than a
+        # real face -- only apply them for what the loaded face doesn't have.
+        paint.font.embolden = font.synthetic_bold
+        if font.synthetic_italic:
             paint.font.skew_x = -0.25
         return paint
 
@@ -91,12 +115,30 @@ class NodeText(Node):
             return self.properties.gap
         return round(self.text_line_height * 1.0)
 
+    def _wrap_inset(self):
+        """Content-box width that text can't wrap into. NodeCode reserves its
+        line-number gutter here."""
+        return 0
+
+    def _body_bottom_inset(self):
+        """Height below the last baseline. Lines are cap height, so
+        descenders hang out of the box. NodeCode is clipped and reserves them."""
+        return 0
+
     def _compute_lines(self, paint):
         """Compute multiline layout. Sets text_multiline, text_width, text_body_height."""
         text = self.text
+        if self.text_parts is not None:
+            # Parts draw on one line, each in its own weight
+            self.text_multiline = None
+            self.text_width = measure_text_parts(self.text_parts, self.properties)
+            self.text_body_height = self.text_line_height + self._body_bottom_inset()
+            return
         gap = self._get_line_gap()
         has_newlines = "\n" in text
         container_width = self.properties.width or self.properties.max_width
+        if isinstance(container_width, (int, float)):
+            container_width -= self._wrap_inset()
 
         if has_newlines and container_width and isinstance(container_width, (int, float)):
             self.text_multiline = wrap_lines(text, container_width, paint.measure_text)
@@ -121,7 +163,7 @@ class NodeText(Node):
             widths = [paint.measure_text(line or " ")[0] for line, _ in self.text_multiline]
             self.text_width = max(widths) if widths else 0
             num_lines = len(self.text_multiline)
-            self.text_body_height = self.text_line_height * num_lines + gap * max(0, num_lines - 1)
+            self.text_body_height = self.text_line_height * num_lines + gap * max(0, num_lines - 1) + self._body_bottom_inset()
         else:
             # Single line - append sentinel to accurately measure leading/trailing spaces
             if text:
@@ -137,7 +179,7 @@ class NodeText(Node):
                 self.text_width = cached
             else:
                 self.text_width = 0
-            self.text_body_height = self.text_line_height
+            self.text_body_height = self.text_line_height + self._body_bottom_inset()
 
     def v2_constrain_size(self, available_size=None):
         self.box_model.constrain_size(available_size, self.properties.overflow)
@@ -145,22 +187,25 @@ class NodeText(Node):
         # Skip re-wrap if text already has explicit width or white_space is nowrap
         if self.properties.width or self.properties.max_width:
             return
+        if self.text_parts is not None:
+            return
         if self.properties.white_space == "nowrap":
             return
 
+        inset = self._wrap_inset()
         constrained_width = self.box_model.content_size.width
         if constrained_width and constrained_width < self.text_width:
             paint = self._make_paint()
             old_height = self.text_body_height
             gap = self._get_line_gap()
 
-            self.text_multiline = wrap_lines(self.text, constrained_width, paint.measure_text)
+            self.text_multiline = wrap_lines(self.text, constrained_width - inset, paint.measure_text)
 
             if self.text_multiline:
                 widths = [paint.measure_text(line or " ")[0] for line, _ in self.text_multiline]
-                self.text_width = max(widths) if widths else 0
+                self.text_width = (max(widths) if widths else 0) + inset
                 num_lines = len(self.text_multiline)
-                self.text_body_height = self.text_line_height * num_lines + gap * max(0, num_lines - 1)
+                self.text_body_height = self.text_line_height * num_lines + gap * max(0, num_lines - 1) + self._body_bottom_inset()
 
             height_delta = self.text_body_height - old_height
             if height_delta > 0:
@@ -172,7 +217,7 @@ class NodeText(Node):
 
     def v2_measure_intrinsic_size(self, c: SkiaCanvas):
         if self.element_type == "text" and self.own_id and not self.selectable:
-            self.text = str(state_manager.use_text_mutation(self))
+            self.set_text_value(state_manager.use_text_mutation(self))
 
         paint = self._make_paint()
         self.text_line_height = self._measure_line_height(paint)
@@ -245,6 +290,10 @@ class NodeText(Node):
             c.draw_rect(Rect(x_start, top_left.y, sel_width, self.text_line_height + 4), sel_paint)
 
     def _draw_text_lines(self, c, color, top_left):
+        if self.text_parts is not None:
+            draw_text_parts(c, self.text_parts, color, self.properties, top_left.x,
+                            top_left.y + self.text_line_height)
+            return
         gap = self._get_line_gap()
         if self.text_multiline:
             for i, (line_text, _) in enumerate(self.text_multiline):
