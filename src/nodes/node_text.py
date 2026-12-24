@@ -232,12 +232,11 @@ class NodeText(Node):
         return self.box_model.intrinsic_margin_size
 
     def _get_text_top_left(self, transforms=None):
+        # A copy: aligning it below would move the text at each draw
+        top_left = self.box_model.content_children_pos.copy()
         if transforms and transforms.offset:
-            top_left = self.box_model.content_children_pos.copy()
             top_left.x += transforms.offset.x
             top_left.y += transforms.offset.y
-        else:
-            top_left = self.box_model.content_children_pos
 
         available_width = self.box_model.content_size.width - self.box_model.content_children_size.width
         if self.properties.text_align == "center":
@@ -347,7 +346,7 @@ class NodeText(Node):
             return 0
 
         paint = self._make_paint()
-        top_left = self.box_model.content_children_pos
+        top_left = self._get_text_top_left()
         relative_y = click_y - top_left.y
 
         if relative_y < 0:

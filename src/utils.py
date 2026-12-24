@@ -220,6 +220,13 @@ def get_active_color_from_highlight_color(highlight_color: str) -> str:
 
     return base_color + new_alpha_hex
 
+def is_opaque(color: str) -> bool:
+    """A color with no alpha digits, or all of them full."""
+    digits = color.lstrip("#")
+    if len(digits) in (4, 8) and all(c in "0123456789abcdefABCDEF" for c in digits):
+        return digits[-(len(digits) // 4):].lower().strip("f") == ""
+    return True
+
 def adjust_color_alpha(color: str, adjustment: int) -> str:
     """Adjust the alpha channel of a hex color with alpha.
 

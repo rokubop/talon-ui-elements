@@ -99,7 +99,7 @@ When both `highlight_style` and `transition` are present, hover highlights anima
 
 ## How highlighting works
 
-Every element has a `highlight_color`, defaulting to its text color at 20% opacity. Highlighting an element fills that color over it. This is what `button`, `checkbox` and any `div` with an `on_click` use by default.
+Every element has a `highlight_color`, defaulting to its text color at 20% opacity. Highlighting an element fills that color over it. With an opaque color, what's inside the element is drawn again on top, so its text stays readable. This is what `button`, `checkbox` and any `div` with an `on_click` use by default.
 
 `highlight_style` replaces that overlay with real style overrides. If the overrides match the element's resting style, nothing would paint, so the overlay is kept:
 

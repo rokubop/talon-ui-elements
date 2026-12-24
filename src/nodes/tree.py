@@ -78,6 +78,7 @@ from ..utils import (
     draw_text_parts,
     draw_text_simple,
     get_active_color_from_highlight_color,
+    is_opaque,
     get_combined_screens_rect,
     log_trace,
     subtract_rect,
@@ -1345,7 +1346,8 @@ class Tree(TreeType):
             rect = rect.copy()
             rect.x += offset.x
             rect.y += offset.y
-        canvas.paint.color = color or node.properties.highlight_color
+        canvas_color = color or node.properties.highlight_color
+        canvas.paint.color = canvas_color
 
         if rect and outline:
             half = outline / 2
@@ -1359,8 +1361,22 @@ class Tree(TreeType):
             canvas.paint.style = canvas.paint.Style.FILL
         elif rect:
             draw_rect(canvas, rect, node.properties.get_border_radius())
+            if is_opaque(canvas_color):
+                self.draw_over_highlight(canvas, node, RenderTransforms(offset=offset))
 
         self.restore_clip_regions(canvas, clip_count)
+
+    def draw_over_highlight(self, canvas: SkiaCanvas, node: NodeType, transforms: RenderTransforms):
+        """What's inside a node, again, over an opaque highlight that hid
+        it. Text with an id is left out: `draw_text_mutations` draws it
+        after the highlights."""
+        for child in node.get_children_nodes():
+            if child.get_children_nodes():
+                child.v2_render_background(canvas, transforms)
+                child.v2_render_borders(canvas, transforms)
+                self.draw_over_highlight(canvas, child, transforms)
+            elif child.id not in self.meta_state.text_mutations:
+                child.v2_render_decorator(canvas, transforms)
 
     def draw_highlight_overlays(self, canvas: SkiaCanvas, offset: Point2d):
         canvas.paint.style = canvas.paint.Style.FILL
