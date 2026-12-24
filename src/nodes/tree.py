@@ -805,6 +805,7 @@ class Tree(TreeType):
         self.hover_validation_job = cron.after("100ms", self.check_for_stale_hover)
 
     def init_tree_constructor(self):
+        self._components_consumed = False
         state_manager.set_processing_tree(self)
         try:
             try:
@@ -3682,6 +3683,11 @@ class Tree(TreeType):
                 store.staged_effects.remove(effect)
 
     def consume_components(self):
+        # A repaint of the same root: its components are nodes already, so
+        # none are staged. They aren't removed
+        if self._components_consumed:
+            return
+        self._components_consumed = True
         if not self.meta_state._staged_components and not self.meta_state._components:
             return
         prev_ids = set(self.meta_state._components)
