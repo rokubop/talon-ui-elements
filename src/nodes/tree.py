@@ -1879,9 +1879,15 @@ class Tree(TreeType):
         self.destroy()
 
     def on_state_change_effect_callbacks(self):
+        mounted = set()
         for state in state_manager.get_processing_states():
             for effect in self.effects:
                 component_mount = effect.component and effect.component.id in self.meta_state.new_component_ids
+                if component_mount:
+                    # Once, however many states changed: it's cleaned up once
+                    if id(effect) in mounted:
+                        continue
+                    mounted.add(id(effect))
                 if component_mount or state in effect.dependencies:
                     if len(inspect.signature(effect.callback).parameters) == 1:
                         effect.callback(StateEvent())
