@@ -509,7 +509,8 @@ class StateManager:
     def check_id(self, id, called: str):
         """Says once, for a caller's `id` that no UI has ever rendered: a
         mistyped one, likely. One whose UI has closed is quiet, a HUD
-        updated after it's gone."""
+        updated after it's gone. Highlights don't ask: a HUD lights every
+        input it hears of, drawn or not."""
         if not isinstance(id, str) or id in store.id_to_node \
                 or id in store.ids_seen or id in store.ids_warned:
             return
