@@ -32,6 +32,39 @@ class TreeTests:
         ))
 
 
+def property_test_ui():
+    screen, div, text = actions.user.ui_elements(["screen", "div", "text"])
+    return screen()[
+        div(id="box", background_color="FF0000")[
+            text("x")
+        ]
+    ]
+
+
+@test_module
+class SetPropertyTests:
+    def test_a_forgotten_value_raises(self, done):
+        mock_tree = render_ui(property_test_ui, test_mode=True)
+        def check(tree=mock_tree):
+            set_property = actions.user.ui_elements_set_property
+            def override():
+                return (tree.meta_state.get_ref_property_overrides("box") or {}).get("background_color", "unset")
+
+            raised = False
+            try:
+                set_property("box", "background_color")
+            except Exception:
+                raised = True
+            it("should raise with no value", expect=True, actual=raised)
+            it("should set nothing with no value", expect="unset", actual=override())
+            set_property("box", "background_color", None)
+            it("should set None when passed", expect=None, actual=override())
+
+            tree.destroy()
+            done()
+        cron.after("50ms", check)
+
+
 def highlight_test_ui():
     screen, div, text = actions.user.ui_elements(["screen", "div", "text"])
     return screen()[
