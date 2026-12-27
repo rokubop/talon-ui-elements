@@ -3,7 +3,8 @@ from talon.types import Point2d
 
 # Mouse events only reach ui_elements through the blockable canvases, so a
 # click outside one is never delivered and has to be polled for instead.
-# Why not a full-screen canvas: docs/concepts/mouse.md.
+# A full-screen canvas can't do it: with blocks_mouse=False it gets no events,
+# with True it swallows the click before the app underneath.
 #
 # A physical click holds 65-96ms, so 16ms samples each one 4-6 times.
 POLL_INTERVAL = "16ms"

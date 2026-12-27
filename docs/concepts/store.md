@@ -107,4 +107,4 @@ Runs after the values change, returns a function that unsubscribes. Load at star
 
 ## Exempt
 
-`state.use_local`
+`state.use_local` never reads or writes a store. It's the component's own, even with a `"<store>.<key>"` name.

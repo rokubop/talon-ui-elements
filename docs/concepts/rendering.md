@@ -30,6 +30,15 @@ Much faster. Triggered by:
 
 Prefer these when only appearance changes. See [State](./state.md).
 
+## Mouse moves
+
+Capped at 125 a second, so a high polling rate mouse can't starve drawing. Change it with a setting, 0 for no cap:
+
+```talon
+settings():
+    user.ui_elements_mouse_rate = 60
+```
+
 ## Drags
 
 See [Drag](./drag.md).
