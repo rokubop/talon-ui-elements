@@ -59,7 +59,7 @@ def render_image(
     """Paint a tree to (image, rect) without showing it.
 
     State and inputs are keyed globally, so the render gets its own and the
-    trees on screen get theirs back after. Stores are shared, not copied.
+    trees on screen get theirs back after.
     """
     saved_state = store.reactive_state
     saved_inputs = {name: getattr(custom_input_manager, name) for name in _CUSTOM_INPUT_STATE}
@@ -69,9 +69,7 @@ def render_image(
     tree = None
     try:
         # Inside the try, so a swap that fails partway is still undone
-        store.reactive_state = {
-            key: value for key, value in saved_state.items() if store.owning_store(key)
-        }
+        store.reactive_state = {}
         for name, value in saved_inputs.items():
             setattr(custom_input_manager, name, type(value)())
         custom_input_manager._focused_id = None
@@ -82,17 +80,10 @@ def render_image(
             tree.run_effects()
         return image, rect
     finally:
-        # Restore first, so a failing merge can't leave the render's state in place
-        render_state = store.reactive_state
         store.reactive_state = saved_state
         for name, value in saved_inputs.items():
             setattr(custom_input_manager, name, value)
         custom_input_manager._focused_id = saved_focused_input
-        # A store key first set during the render belongs to the store
-        if render_state is not saved_state:
-            for key, value in list(render_state.items()):
-                if store.owning_store(key) and key not in saved_state:
-                    saved_state[key] = value
         # Effects staged by the render and never consumed
         store.staged_effects = [e for e in store.staged_effects if id(e) in staged_effects]
         if tree:

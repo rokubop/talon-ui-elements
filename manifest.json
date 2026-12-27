@@ -63,7 +63,6 @@
       "user.ui_elements_set_state",
       "user.ui_elements_set_text",
       "user.ui_elements_show",
-      "user.ui_elements_store",
       "user.ui_elements_storybook_toggle",
       "user.ui_elements_svg",
       "user.ui_elements_test_runner",

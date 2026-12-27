@@ -126,15 +126,9 @@ Initial state (pre-set before first render):
 actions.user.ui_elements_show(my_ui, initial_state={"tab": "home", "items": []})
 ```
 
-Data that should outlive the UI goes in a store, owned by your package. Same `state` API, keyed `"<store>.<key>"`. Survives hide/show, not Talon restarts:
-```python
-my_store = actions.user.ui_elements_store("my_store", {"color": None})
+Data that should outlive the UI goes in your own variable. Set it along with the state, and pass it as `initial_state` on show.
 
-color, set_color = state.use("my_store.color")   # in a render
-my_store.set("color", "blue")                     # anywhere, UI open or not
-```
-
-See: `docs/concepts/state.md`, `docs/concepts/store.md`
+See: `docs/concepts/state.md`
 
 ---
 
@@ -322,7 +316,7 @@ See [paradigms.md](references/paradigms.md) for complete examples of both approa
 11. `show()` twice is a no-op. To restart, hide first then show.
 12. `checkbox` and `switch` use `on_change`, not `on_click`. `on_click` will raise an error.
 13. `svg()` is not HTML `<svg>`. Use `size` and `view_box` (underscore), not `width`/`height`/`viewBox`/`xmlns`.
-14. `state` is cleared when the UI hides. Data that should survive goes in `ui_elements_store`.
+14. `state` is cleared when the UI hides. Data that should survive goes in your own variable, passed as `initial_state`.
 15. `highlight_style` on many elements makes hover slow. Use `highlight_color` there.
 
 ---
@@ -355,7 +349,6 @@ Cascaded (inherited by children): `color`, `font_family`, `font_size`, `highligh
 - `docs/elements.md` - All elements with detailed examples
 - `docs/actions.md` - All Talon actions
 - `docs/concepts/state.md` - State management deep dive
-- `docs/concepts/store.md` - State that outlives the UI
 - `docs/concepts/rendering.md` - Canvases, and what triggers full vs decorator-only renders
 - `docs/concepts/drag.md` - Dragging and resizing
 - `docs/concepts/cursor.md` - Mouse-following UI
