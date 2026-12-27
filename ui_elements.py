@@ -181,7 +181,7 @@ class Actions:
         state_manager.check_id(id, "ui_elements_set_text")
         state_manager.set_text_mutation(id, text_or_callable)
 
-    def ui_elements_set_property(id: str, property_name: Union[str, dict], value: Any = None):
+    def ui_elements_set_property(id: str, property_name: Union[str, dict], value: Any = UNSET):
         """
         Set a property of an element based on its `id`. Will cause a rerender.
 
@@ -202,6 +202,8 @@ class Actions:
             for key, val in property_name.items():
                 state_manager.set_ref_property_override(id, key, val)
         else:
+            if value is UNSET:
+                raise TypeError("actions.user.ui_elements_set_property requires a property name and a value, or a dict.")
             state_manager.set_ref_property_override(id, property_name, value)
 
     def ui_elements_toggle_hints(enabled: bool = None):
