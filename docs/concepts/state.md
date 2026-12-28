@@ -2,6 +2,8 @@
 
 `state` is for global reactive state that rerenders the entire UI when changed. Can be updated with `actions.user.ui_elements_set_state`.
 
+> **Note:** `state` is cleared when the UI hides. Keep data that should outlive it in your own variable, see [Lifecycle](#lifecycle).
+
 > **Note:** If you just want to highlight something (e.g., change background color or show an overlay), consider using `actions.user.ui_elements_highlight` or `actions.user.ui_elements_highlight_briefly` instead. These only update the decoration layer and don't require state or trigger a full UI re-render.
 
 - [State](#state)
@@ -120,4 +122,16 @@ Because `state` causes a full re-render of the UI, you may want to consider thes
 - Use `actions.user.ui_elements_highlight`, `actions.user.ui_elements_highlight_briefly`, and `actions.user.ui_elements_unhighlight` to highlight elements which only affects the decoration layer and is faster than state updates.
 
 ## Lifecycle
-States are cleared when the UI is hidden/destroyed.
+States are cleared when the UI is hidden/destroyed. To keep a value, hold it in your own variable and pass it in when you show the UI:
+
+```py
+color = "red"
+
+def set_color(value):
+    global color
+    color = value
+    actions.user.ui_elements_set_state("color", value)
+
+def show():
+    actions.user.ui_elements_show(my_ui, initial_state={"color": color})
+```

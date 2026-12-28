@@ -8,6 +8,7 @@ from ..interfaces import (
     TreeType,
 )
 from .store import store
+from ..text_parts import normalize, plain
 from .render_manager import RenderTaskScrolling, RenderTask, RenderCause, on_base_canvas_change
 import gc
 
@@ -40,9 +41,14 @@ class StateCoordinator:
                     self.request_state_change(key)
         store.mouse_state['disable_events'] = False
 
+    def apply_state(self, state_keys):
+        for key in state_keys:
+            reactive_state = store.reactive_state.get(key)
+            if reactive_state:
+                reactive_state.activate_next_state_value()
+
     def flush_state(self):
-        for key in self.current_state_keys:
-            store.reactive_state[key].activate_next_state_value()
+        self.apply_state(self.current_state_keys)
 
     def on_tree_render_start(self):
         def on_start(tree: TreeType, *args):
@@ -86,7 +92,15 @@ class StateCoordinator:
                     )
 
             if not self.pending_tree_renders:
-                self.finish_cycle(None)
+                # No render will end this cycle, so end it here and apply
+                # the values anyway. Clearing first, so a callback that raises
+                # can't leave it unfinished.
+                state_keys = set(self.current_state_keys)
+                self.current_state_keys.clear()
+                self.next_state_keys.clear()
+                self.phase = self.PHASE_FREE
+                store.mouse_state['disable_events'] = False
+                self.apply_state(state_keys)
 
     def request_state_change(self, state_key: str):
         store.mouse_state['disable_events'] = True
@@ -125,6 +139,7 @@ class ReactiveState(ReactiveStateType):
     def __init__(self):
         self._initial_value = None
         self._value = None
+        self._initialized = False
         self.next_state_queue = []
 
     @property
@@ -141,7 +156,9 @@ class ReactiveState(ReactiveStateType):
         return value_or_callable
 
     def set_initial_value(self, value):
-        if self._initial_value is None:
+        # Tracked separately so an initial value of None initializes once.
+        if not self._initialized:
+            self._initialized = True
             self._initial_value = value
             self._value = value
 
@@ -323,7 +340,7 @@ class StateManager:
     def get_text_mutation(self, id):
         node = store.id_to_node.get(id)
         if node:
-            return node.tree.meta_state.get_text_mutation(id)
+            return plain(node.tree.meta_state.get_text_mutation(id))
         return ""
 
     def set_text_mutation(self, id, text_or_callable):
@@ -332,21 +349,31 @@ class StateManager:
             text_mutations = node.tree.meta_state.text_mutations
             old_value = text_mutations.get(id)
             if isinstance(text_or_callable, Callable):
-                new_value = str(text_or_callable(old_value if old_value is not None else ""))
+                new_value = normalize(text_or_callable(plain(old_value) if old_value is not None else ""))
             else:
-                new_value = str(text_or_callable)
+                new_value = normalize(text_or_callable)
             if new_value == old_value:
                 return
             text_mutations[id] = new_value
             node.tree.render_manager.render_text_mutation()
-        else:
-            print(f"Node with ID '{id}' not found.")
+
+    def check_id(self, id, called: str):
+        """Says once, for a caller's `id` that no UI has ever rendered: a
+        mistyped one, likely. One whose UI has closed is quiet, a HUD
+        updated after it's gone. Highlights don't ask: a HUD lights every
+        input it hears of, drawn or not."""
+        if not isinstance(id, str) or id in store.id_to_node \
+                or id in store.ids_seen or id in store.ids_warned:
+            return
+        store.ids_warned.add(id)
+        print(f'ui_elements: no element has ever had the id "{id}" ({called})')
 
     def use_text_mutation(self, node: NodeType):
         if node.tree.meta_state.text_mutations.get(node.id):
             return node.tree.meta_state.text_mutations[node.id]
-        node.tree.meta_state.text_mutations[node.id] = node.text
-        return node.text
+        value = node.text_value
+        node.tree.meta_state.text_mutations[node.id] = value
+        return value
 
     def get_input_value(self, id):
         from ..platform.custom_input import custom_input_manager
@@ -398,20 +425,20 @@ class StateManager:
     def register_effect(self, effect: Effect):
         store.staged_effects.append(effect)
 
-    def highlight(self, id, color=None):
+    def highlight(self, id, color=None, outline=None):
         node = store.id_to_node.get(id)
         if node:
-            node.tree.highlight(id, color)
+            node.tree.highlight(id, color, outline)
 
     def unhighlight(self, id):
         node = store.id_to_node.get(id)
         if node:
             node.tree.unhighlight(id)
 
-    def highlight_briefly(self, id, color=None):
+    def highlight_briefly(self, id, color=None, outline=None):
         node = store.id_to_node.get(id)
         if node:
-            node.tree.highlight_briefly(id, color)
+            node.tree.highlight_briefly(id, color, outline=outline)
 
     def blur(self, pos=None):
         from ..platform.custom_input import custom_input_manager

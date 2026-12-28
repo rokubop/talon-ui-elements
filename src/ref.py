@@ -49,6 +49,12 @@ class Ref:
             return None
         return element_type
 
+    def _checked(self, called: str):
+        """This ref's id, said once if no UI has ever rendered it"""
+        id = self._get("id")
+        state_manager.check_id(id, f"ref(\"{id}\").{called}")
+        return id
+
     def get_node(self):
         return entity_manager.get_node(self._get("id"))
 
@@ -61,7 +67,7 @@ class Ref:
         state_manager.focus_node(node)
 
     def set_text(self, new_value: Any):
-        state_manager.set_text_mutation(self._get("id"), new_value)
+        state_manager.set_text_mutation(self._checked("set_text"), new_value)
 
     def set_value(self, new_value: Any):
         node = self.get_node()
@@ -122,27 +128,27 @@ class Ref:
                 return getattr(node.properties, name, None)
 
     def highlight(self, color=None):
-        state_manager.highlight(self._get("id"), color)
+        state_manager.highlight(self._checked("highlight"), color)
 
     def unhighlight(self):
-        state_manager.unhighlight(self._get("id"))
+        state_manager.unhighlight(self._checked("unhighlight"))
 
     def highlight_briefly(self, color=None):
-        state_manager.highlight_briefly(self._get("id"), color)
+        state_manager.highlight_briefly(self._checked("highlight_briefly"), color)
 
     def scroll_to(self, x: int, y: int):
-        state_manager.scroll_to(self._get("id"), x, y)
+        state_manager.scroll_to(self._checked("scroll_to"), x, y)
 
     def scroll_to_top(self):
-        state_manager.scroll_to_top(self._get("id"))
+        state_manager.scroll_to_top(self._checked("scroll_to_top"))
 
     def scroll_to_bottom(self):
-        state_manager.scroll_to_bottom(self._get("id"))
+        state_manager.scroll_to_bottom(self._checked("scroll_to_bottom"))
 
     def scroll_to_key(self, key):
         """Scroll a data_table so the row with the given key is visible."""
-        state_manager.scroll_to_key(self._get("id"), key)
+        state_manager.scroll_to_key(self._checked("scroll_to_key"), key)
 
     def scroll_into_view(self, focus: bool = True):
         """Scroll the nearest scrollable ancestor so this element is visible, and optionally focus it."""
-        state_manager.scroll_to_id(self._get("id"), focus=focus)
+        state_manager.scroll_to_id(self._checked("scroll_into_view"), focus=focus)

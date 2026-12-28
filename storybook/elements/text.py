@@ -142,6 +142,19 @@ def text_stories():
             }),
 
             component(example_with_code, props={
+                "title": "Text parts",
+                "example": text([
+                    ("Error", {"color": "#E05252", "font_weight": "bold"}),
+                    ": file not found",
+                ], color=t.TEXT),
+                "code": textwrap.dedent("""\
+                    text([
+                        ("Error", {"color": "#E05252", "font_weight": "bold"}),
+                        ": file not found",
+                    ])""")
+            }),
+
+            component(example_with_code, props={
                 "title": "text_align",
                 "example": div(gap=8, width=300)[
                     text("Left (default)", color=t.TEXT),
